@@ -1,0 +1,155 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/theme.dart';
+import '../../shared/models/check_in.dart';
+import '../../shared/providers/check_ins_provider.dart';
+import '../../shared/providers/goals_provider.dart';
+import '../../shared/providers/memories_provider.dart';
+import '../../shared/widgets/primary_button.dart';
+
+/// Visiting a star, not filling a form (spec §5.6). One-tap visit + optional
+/// note + mood. The visit brightens the goal's star and may offer a memory.
+class CheckInScreen extends ConsumerStatefulWidget {
+  const CheckInScreen({super.key, required this.goalId});
+  final String goalId;
+
+  @override
+  ConsumerState<CheckInScreen> createState() => _CheckInScreenState();
+}
+
+class _CheckInScreenState extends ConsumerState<CheckInScreen> {
+  final _note = TextEditingController();
+  final _memory = TextEditingController();
+  Mood? _mood;
+  bool _keepMemory = false;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    _memory.dispose();
+    super.dispose();
+  }
+
+  void _complete() {
+    final notifier = ref.read(goalsProvider.notifier);
+    ref.read(checkInsProvider.notifier).add(widget.goalId, note: _note.text, mood: _mood);
+    notifier.recordVisitEnergy(widget.goalId); // brightens the star
+    if (_keepMemory && _memory.text.trim().isNotEmpty) {
+      ref.read(memoriesProvider.notifier).add(widget.goalId, _memory.text);
+    }
+    if (mounted) context.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final goal = ref.watch(goalByIdProvider(widget.goalId));
+    if (goal == null) {
+      return const Scaffold(
+        backgroundColor: HorizonColors.bgPrimary,
+        body: Center(child: Text('This journey is no longer here.')),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: HorizonColors.bgPrimary,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        leading: IconButton(icon: const Icon(Icons.close), onPressed: () => context.pop()),
+        title: Text('Visiting ${goal.title}', style: const TextStyle(fontSize: 16)),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+        children: [
+          const Text('How does it feel to be here?',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+          Gap.lg,
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final m in Mood.values)
+                _MoodChip(
+                  mood: m,
+                  selected: _mood == m,
+                  accent: goal.accent,
+                  onTap: () => setState(() => _mood = _mood == m ? null : m),
+                ),
+            ],
+          ),
+          Gap.lg,
+          _Note(controller: _note, hint: 'Leave a short note (optional)'),
+          Gap.lg,
+          SwitchListTile(
+            value: _keepMemory,
+            onChanged: (v) => setState(() => _keepMemory = v),
+            activeThumbColor: goal.accent,
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Keep this as a Living Memory', style: TextStyle(fontSize: 15)),
+          ),
+          if (_keepMemory) ...[
+            Gap.sm,
+            _Note(controller: _memory, hint: 'A moment worth keeping'),
+          ],
+          Gap.xl,
+          PrimaryButton(label: 'Complete visit', onPressed: _complete),
+        ],
+      ),
+    );
+  }
+}
+
+class _MoodChip extends StatelessWidget {
+  const _MoodChip({required this.mood, required this.selected, required this.accent, required this.onTap});
+  final Mood mood;
+  final bool selected;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: selected ? accent.withValues(alpha: 0.18) : HorizonColors.overlay,
+          borderRadius: BorderRadius.circular(HorizonRadii.chip),
+          border: Border.all(color: selected ? accent : HorizonColors.border),
+        ),
+        child: Text('${mood.glyph}  ${mood.label}', style: const TextStyle(fontSize: 14)),
+      ),
+    );
+  }
+}
+
+class _Note extends StatelessWidget {
+  const _Note({required this.controller, required this.hint});
+  final TextEditingController controller;
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      maxLines: 3,
+      style: const TextStyle(fontSize: 15),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(color: HorizonColors.textTertiary),
+        filled: true,
+        fillColor: HorizonColors.surface,
+        contentPadding: const EdgeInsets.all(16),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(HorizonRadii.input),
+          borderSide: const BorderSide(color: HorizonColors.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(HorizonRadii.input),
+          borderSide: const BorderSide(color: HorizonColors.border),
+        ),
+      ),
+    );
+  }
+}

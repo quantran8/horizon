@@ -1,0 +1,155 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+
+/// Discrete lifecycle stages of the forming star, derived from [energy].
+enum StarStage {
+  nebula('Nebula'),
+  gathering('Gathering'),
+  core('Core'),
+  firstLight('First Light'),
+  youngStar('Young Star');
+
+  const StarStage(this.label);
+  final String label;
+
+  static StarStage fromEnergy(double energy) {
+    if (energy < 0.25) return StarStage.nebula;
+    if (energy < 0.52) return StarStage.gathering;
+    if (energy < 0.82) return StarStage.core;
+    if (energy < 0.97) return StarStage.firstLight;
+    return StarStage.youngStar;
+  }
+}
+
+/// Drives a [StarFormationView] from outside the widget.
+///
+/// Expose one of these and call [setEnergy], [formStar], [firstLight] or
+/// [reset] to control the animation. The view eases the displayed [energy]
+/// toward [targetEnergy] each frame, so callers only set a target.
+///
+/// This is a [ChangeNotifier]; the view listens and repaints. Callers that want
+/// to reflect state in their own UI can also listen (e.g. for [stage]).
+class StarFormationController extends ChangeNotifier {
+  StarFormationController({double initialEnergy = 0.08})
+      : _energy = initialEnergy,
+        _targetEnergy = initialEnergy;
+
+  double _energy;
+  double _targetEnergy;
+  double _firstLightPulse = 0;
+
+  // 3D orientation of the star (radians) and its angular velocity (rad/frame).
+  double _yaw = 0.4;
+  double _pitch = 0.15;
+  double _yawVel = 0;
+  double _pitchVel = 0;
+  bool _dragging = false;
+
+  /// Idle spin applied when the user isn't dragging (rad per 16.67 ms frame).
+  double autoSpin = 0.0016;
+
+  /// How much orientation velocity carries over each frame (0..1). Higher =
+  /// more inertia / longer glide after a flick.
+  double spinFriction = 0.94;
+
+  /// The eased, currently-displayed energy (0..1).
+  double get energy => _energy;
+
+  /// The value [energy] is animating toward (0..1).
+  double get targetEnergy => _targetEnergy;
+
+  /// Decaying flash triggered by [firstLight] (0..1).
+  double get firstLightPulse => _firstLightPulse;
+
+  /// Camera yaw around the vertical axis (radians).
+  double get yaw => _yaw;
+
+  /// Camera pitch around the horizontal axis (radians).
+  double get pitch => _pitch;
+
+  /// Current lifecycle stage, derived from [energy].
+  StarStage get stage => StarStage.fromEnergy(_energy);
+
+  // --- rotation control ---------------------------------------------------
+
+  /// Begin an interactive drag; stops idle spin and inertia.
+  void beginDrag() {
+    _dragging = true;
+    _yawVel = 0;
+    _pitchVel = 0;
+  }
+
+  /// Rotate by a raw drag delta (e.g. pixels). [sensitivity] maps px→radians.
+  void dragBy(double dx, double dy, {double sensitivity = 0.008}) {
+    _yaw += dx * sensitivity;
+    // Clamp pitch so the poles can't flip past vertical.
+    _pitch = (_pitch + dy * sensitivity).clamp(-1.3, 1.3);
+    // Track velocity so a flick keeps spinning after release.
+    _yawVel = dx * sensitivity;
+    _pitchVel = dy * sensitivity;
+    notifyListeners();
+  }
+
+  /// End an interactive drag; remaining velocity becomes inertial glide.
+  void endDrag() {
+    _dragging = false;
+  }
+
+  /// Set the energy the star eases toward. [value] is clamped to 0..1.
+  void setEnergy(double value) {
+    final v = value.clamp(0.0, 1.0);
+    if (v == _targetEnergy) return;
+    _targetEnergy = v;
+    notifyListeners();
+  }
+
+  /// Collapse dust into a bright core (target 72%).
+  void formStar() => setEnergy(0.72);
+
+  /// Ignite the star: jump to full energy and fire the first-light flash.
+  void firstLight() {
+    _targetEnergy = 1;
+    _firstLightPulse = 1;
+    notifyListeners();
+  }
+
+  /// Return to the initial nebula state immediately.
+  void reset() {
+    _energy = 0.08;
+    _targetEnergy = 0.08;
+    _firstLightPulse = 0;
+    _yaw = 0.4;
+    _pitch = 0.15;
+    _yawVel = 0;
+    _pitchVel = 0;
+    notifyListeners();
+  }
+
+  /// Advance the simulation by [dtMs] milliseconds. Called by the view's ticker
+  /// (not usually invoked directly). Always returns true because the star spins
+  /// continuously, so the view keeps ticking.
+  bool advance(double dtMs) {
+    final double f = dtMs / 16.67;
+
+    _energy += (_targetEnergy - _energy) * (1 - math.pow(0.92, f));
+    _firstLightPulse *= math.pow(0.955, f).toDouble();
+    if ((_energy - _targetEnergy).abs() < 1e-4) _energy = _targetEnergy;
+    if (_firstLightPulse < 1e-3) _firstLightPulse = 0;
+
+    // Rotation: while dragging the user sets the angle directly; otherwise the
+    // star glides on leftover velocity and settles into a slow idle spin.
+    if (!_dragging) {
+      _yaw += _yawVel * f;
+      _pitch = (_pitch + _pitchVel * f).clamp(-1.3, 1.3);
+      final double friction = math.pow(spinFriction, f).toDouble();
+      _yawVel *= friction;
+      _pitchVel *= friction;
+      // Idle spin around the vertical axis once inertia has died down.
+      _yaw += autoSpin * f;
+      notifyListeners();
+    }
+
+    return true;
+  }
+}
