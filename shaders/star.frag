@@ -88,6 +88,23 @@ void main() {
     // direction so the sphere reads as a luminous ball, not a shadowed planet.
     vec3 lightDir = normalize(vec3(0.18, 0.42, 0.9));
 
+    // --- 3D halo warp -------------------------------------------------------
+    // A flat radial glow (dist from centre) reads as a 2D sticker. The star now
+    // tumbles around the horizontal (X) axis, so to make the corona feel like an
+    // atmosphere wrapped around that *rolling sphere* we:
+    //  1. slide its centre vertically with the pitch (and a touch of yaw), so the
+    //     brightest point drifts up/down as the star rolls, and
+    //  2. foreshorten it into an ellipse whose vertical squash tracks pitch,
+    //     the way a ring around a tilted sphere projects to an oval.
+    // `hd` replaces `dist` in the halo/corona layers below.
+    float haloLift  = sin(uPitch) * r * 0.22;        // vertical drift (X-axis roll)
+    float haloShift = sin(uYaw) * r * 0.12;          // slight horizontal drift
+    vec2  hOff = d - vec2(haloShift, haloLift);
+    // Vertical foreshortening: widest when facing us, squashed at 3/4 view.
+    float squash = 0.78 + 0.22 * abs(cos(uPitch));
+    vec2  hE = vec2(hOff.x, hOff.y / squash);
+    float hd = length(hE);
+
     // --- radiant corona (blooms at full energy) ----------------------------
     // Built from several concentric layers, each with its own reach, colour,
     // brightness and falloff. They breathe out of phase so the aura shimmers
@@ -101,7 +118,7 @@ void main() {
         {
             float br = 0.94 + 0.06 * sin(uTime * 2.1);
             float cR = r * (1.62 + uBloom * 0.56) * br;
-            float g = pow(1.0 - clamp(dist / cR, 0.0, 1.0), 3.8);
+            float g = pow(1.0 - clamp(hd / cR, 0.0, 1.0), 3.8);
             col += vec3(0.98, 1.0, 1.0) * g * uBloom * 0.82;
             alpha = max(alpha, g * uBloom * 0.95);
         }
@@ -109,7 +126,7 @@ void main() {
         {
             float br = 0.9 + 0.1 * sin(uTime * 1.5 + 1.0);
             float cR = r * (2.18 + uBloom * 0.96) * br;
-            float g = pow(1.0 - clamp(dist / cR, 0.0, 1.0), 2.85);
+            float g = pow(1.0 - clamp(hd / cR, 0.0, 1.0), 2.85);
             col += mix(vec3(1.0), uColor, 0.72) * g * uBloom * 0.68;
             alpha = max(alpha, g * uBloom * 0.68);
         }
@@ -117,7 +134,7 @@ void main() {
         {
             float br = 0.88 + 0.12 * sin(uTime * 1.1 + 2.3);
             float cR = r * (2.95 + uBloom * 1.28) * br;
-            float g = pow(1.0 - clamp(dist / cR, 0.0, 1.0), 2.3);
+            float g = pow(1.0 - clamp(hd / cR, 0.0, 1.0), 2.3);
             col += uColor * 0.88 * g * uBloom * 0.46;
             alpha = max(alpha, g * uBloom * 0.46);
         }
@@ -125,7 +142,7 @@ void main() {
         {
             float br = 0.85 + 0.15 * sin(uTime * 0.8 + 4.0);
             float cR = r * (3.85 + uBloom * 1.62) * br;
-            float g = pow(1.0 - clamp(dist / cR, 0.0, 1.0), 1.95);
+            float g = pow(1.0 - clamp(hd / cR, 0.0, 1.0), 1.95);
             col += uColor * 0.58 * g * uBloom * 0.28;
             alpha = max(alpha, g * uBloom * 0.28);
         }
@@ -134,7 +151,7 @@ void main() {
     // --- soft outer glow ---------------------------------------------------
     {
         float gR = r * (1.74 + uHalo * 0.32 + uPulse * 0.52);
-        float g = 1.0 - clamp(dist / gR, 0.0, 1.0);
+        float g = 1.0 - clamp(hd / gR, 0.0, 1.0);
         g = pow(g, 2.9);
         vec3 glowCol = mix(uColor * 0.85, mix(vec3(1.0), uColor, 0.25), g);
         col += glowCol * g * uHalo * 0.6;

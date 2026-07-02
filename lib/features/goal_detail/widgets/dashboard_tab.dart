@@ -5,6 +5,8 @@ import '../../../app/theme.dart';
 import '../../../shared/models/goal.dart';
 import '../../../shared/providers/check_ins_provider.dart';
 import '../../../shared/widgets/glass_card.dart';
+import 'progress_card.dart';
+import 'progress_history.dart';
 
 /// The analytical layer for ONE goal: summary, milestones, check-in history.
 /// Scoped to this goal only — no other goals or global stats (spec §5.2).
@@ -20,6 +22,14 @@ class GoalDashboardTab extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
       children: [
+        if (goal.unit != null) ...[
+          ProgressCard(goal: goal),
+          Gap.lg,
+          const _Header('Progress history'),
+          Gap.sm,
+          ProgressHistory(goal: goal),
+          Gap.lg,
+        ],
         GlassCard(
           child: Row(
             children: [

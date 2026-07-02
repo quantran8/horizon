@@ -24,7 +24,10 @@ class UniverseCanvas extends StatefulWidget {
 
   final List<Goal> goals;
   final StarField field;
-  final ValueChanged<Goal> onTapGoal;
+
+  /// Invoked with the tapped goal and the screen-space centre of its star (in
+  /// global logical pixels), so a route transition can fly toward that point.
+  final void Function(Goal goal, Offset screenCenter) onTapGoal;
 
   @override
   State<UniverseCanvas> createState() => _UniverseCanvasState();
@@ -89,7 +92,13 @@ class _UniverseCanvasState extends State<UniverseCanvas> with SingleTickerProvid
               behavior: HitTestBehavior.opaque,
               onTapUp: (details) {
                 final hit = _hitTest(details.localPosition, placed, size);
-                if (hit != null) widget.onTapGoal(hit);
+                if (hit != null) {
+                  // The star's centre in scene space, mapped through the current
+                  // pan/zoom into screen space, so the route can fly toward it.
+                  final sceneCenter = Offset(hit.pos.dx * size.width, hit.pos.dy * size.height);
+                  final screenCenter = MatrixUtils.transformPoint(_transform.value, sceneCenter);
+                  widget.onTapGoal(hit.goal, screenCenter);
+                }
               },
               // Repaints on both the twinkle ticker and any pan/zoom so the
               // gradient + tiled stars follow the visible region.
@@ -115,16 +124,16 @@ class _UniverseCanvasState extends State<UniverseCanvas> with SingleTickerProvid
   }
 
   /// Nearest star within a comfortable touch radius (>= 44px target).
-  Goal? _hitTest(Offset p, List<_PlacedGoal> placed, Size size) {
+  _PlacedGoal? _hitTest(Offset p, List<_PlacedGoal> placed, Size size) {
     final base = math.min(size.width, size.height) * 0.05;
-    Goal? best;
+    _PlacedGoal? best;
     double bestDist = double.infinity;
     for (final pg in placed) {
       final center = Offset(pg.pos.dx * size.width, pg.pos.dy * size.height);
       final touchR = math.max(28.0, base * pg.radius * 1.6);
       final d = (center - p).distance;
       if (d < touchR && d < bestDist) {
-        best = pg.goal;
+        best = pg;
         bestDist = d;
       }
     }

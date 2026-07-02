@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,6 +8,7 @@ import '../../shared/models/check_in.dart';
 import '../../shared/providers/check_ins_provider.dart';
 import '../../shared/providers/goals_provider.dart';
 import '../../shared/providers/memories_provider.dart';
+import '../../shared/providers/progress_entries_provider.dart';
 import '../../shared/widgets/primary_button.dart';
 
 /// Visiting a star, not filling a form (spec §5.6). One-tap visit + optional
@@ -22,6 +24,7 @@ class CheckInScreen extends ConsumerStatefulWidget {
 class _CheckInScreenState extends ConsumerState<CheckInScreen> {
   final _note = TextEditingController();
   final _memory = TextEditingController();
+  final _progress = TextEditingController();
   Mood? _mood;
   bool _keepMemory = false;
 
@@ -29,13 +32,22 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
   void dispose() {
     _note.dispose();
     _memory.dispose();
+    _progress.dispose();
     super.dispose();
   }
 
   void _complete() {
     final notifier = ref.read(goalsProvider.notifier);
     ref.read(checkInsProvider.notifier).add(widget.goalId, note: _note.text, mood: _mood);
-    notifier.recordVisitEnergy(widget.goalId); // brightens the star
+    final added = double.tryParse(_progress.text.trim());
+    if (added != null && added > 0) {
+      // Log through the progress entry log (the source of truth) so this shows
+      // up in Progress history and survives later edits/deletes; it also
+      // re-derives the goal total and brightens the star.
+      ref.read(progressEntriesProvider.notifier).add(widget.goalId, added);
+    } else {
+      notifier.recordVisitEnergy(widget.goalId); // brightens the star
+    }
     if (_keepMemory && _memory.text.trim().isNotEmpty) {
       ref.read(memoriesProvider.notifier).add(widget.goalId, _memory.text);
     }
@@ -80,11 +92,15 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
           ),
           Gap.lg,
           _Note(controller: _note, hint: 'Leave a short note (optional)'),
+          if (goal.unit != null) ...[
+            Gap.lg,
+            _ProgressField(controller: _progress, unit: goal.unit!, accent: goal.accent),
+          ],
           Gap.lg,
           SwitchListTile(
             value: _keepMemory,
             onChanged: (v) => setState(() => _keepMemory = v),
-            activeThumbColor: goal.accent,
+            activeColor: goal.accent,
             contentPadding: EdgeInsets.zero,
             title: const Text('Keep this as a Living Memory', style: TextStyle(fontSize: 15)),
           ),
@@ -120,6 +136,58 @@ class _MoodChip extends StatelessWidget {
         ),
         child: Text('${mood.glyph}  ${mood.label}', style: const TextStyle(fontSize: 14)),
       ),
+    );
+  }
+}
+
+/// Optional "progress this visit" input, shown only for goals that defined a
+/// measurement unit. Blank means the visit logs no progress.
+class _ProgressField extends StatelessWidget {
+  const _ProgressField({required this.controller, required this.unit, required this.accent});
+  final TextEditingController controller;
+  final String unit;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Progress this visit (optional)',
+          style: const TextStyle(fontSize: 14, color: HorizonColors.textSecondary),
+        ),
+        Gap.sm,
+        TextField(
+          controller: controller,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+          style: const TextStyle(fontSize: 16),
+          decoration: InputDecoration(
+            hintText: 'e.g. 25',
+            hintStyle: const TextStyle(color: HorizonColors.textTertiary),
+            prefixText: '+ ',
+            prefixStyle: TextStyle(fontSize: 16, color: accent),
+            suffixText: unit,
+            suffixStyle: const TextStyle(fontSize: 14, color: HorizonColors.textTertiary),
+            filled: true,
+            fillColor: HorizonColors.surface,
+            contentPadding: const EdgeInsets.all(16),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(HorizonRadii.input),
+              borderSide: const BorderSide(color: HorizonColors.border),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(HorizonRadii.input),
+              borderSide: const BorderSide(color: HorizonColors.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(HorizonRadii.input),
+              borderSide: BorderSide(color: accent),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

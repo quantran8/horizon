@@ -27,6 +27,9 @@ class Goal {
     required this.status,
     required this.energy,
     required this.createdAt,
+    this.unit,
+    this.target,
+    this.progress = 0,
     this.milestones = const [],
     this.completedAt,
     this.closedAt,
@@ -38,6 +41,25 @@ class Goal {
   final String intention;
   final Color accent;
   final GoalStatus status;
+
+  /// How this journey is measured (e.g. 'pages', 'books', '$', 'km').
+  /// Each goal chooses its own unit; null when the goal isn't quantified.
+  final String? unit;
+
+  /// The numeric target for [unit] (e.g. 300 pages). Null when unset.
+  final double? target;
+
+  /// Accumulated progress toward [target], in [unit] (e.g. 180 pages).
+  /// Always ≥ 0; meaningless without a [unit], where it stays 0.
+  final double progress;
+
+  /// Fraction of [target] reached (0..1), or null when there's no target
+  /// to measure against.
+  double? get progressFraction {
+    final t = target;
+    if (t == null || t <= 0) return null;
+    return (progress / t).clamp(0.0, 1.0);
+  }
 
   /// 0..1 accumulated energy; brightens the star as it grows.
   final double energy;
@@ -57,6 +79,9 @@ class Goal {
     Color? accent,
     GoalStatus? status,
     double? energy,
+    String? unit,
+    double? target,
+    double? progress,
     List<Milestone>? milestones,
     DateTime? completedAt,
     DateTime? closedAt,
@@ -69,6 +94,9 @@ class Goal {
       accent: accent ?? this.accent,
       status: status ?? this.status,
       energy: energy ?? this.energy,
+      unit: unit ?? this.unit,
+      target: target ?? this.target,
+      progress: progress ?? this.progress,
       createdAt: createdAt,
       milestones: milestones ?? this.milestones,
       completedAt: completedAt ?? this.completedAt,

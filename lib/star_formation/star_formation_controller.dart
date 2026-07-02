@@ -141,12 +141,16 @@ class StarFormationController extends ChangeNotifier {
     // star glides on leftover velocity and settles into a slow idle spin.
     if (!_dragging) {
       _yaw += _yawVel * f;
-      _pitch = (_pitch + _pitchVel * f).clamp(-1.3, 1.3);
+      _pitch += _pitchVel * f;
       final double friction = math.pow(spinFriction, f).toDouble();
       _yawVel *= friction;
       _pitchVel *= friction;
-      // Idle spin around the vertical axis once inertia has died down.
-      _yaw += autoSpin * f;
+      // Idle tumble around the horizontal (X) axis once inertia has died down —
+      // the star rolls top-over-bottom rather than turning like a carousel.
+      _pitch += autoSpin * f;
+      // Keep pitch bounded to one turn so the float never grows without limit.
+      if (_pitch > math.pi) _pitch -= 2 * math.pi;
+      if (_pitch < -math.pi) _pitch += 2 * math.pi;
       notifyListeners();
     }
 

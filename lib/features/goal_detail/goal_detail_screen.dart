@@ -6,6 +6,7 @@ import '../../app/theme.dart';
 import '../../shared/models/goal.dart';
 import '../../shared/models/star_state_text.dart';
 import '../../shared/providers/goals_provider.dart';
+import '../../shared/widgets/action_sheet.dart';
 import '../../shared/widgets/segmented_control.dart';
 import '../../star_formation/star_formation.dart';
 import 'widgets/dashboard_tab.dart';
@@ -55,8 +56,13 @@ class _GoalDetailScreenState extends ConsumerState<GoalDetailScreen> {
       backgroundColor: HorizonColors.bgPrimary,
       body: Column(
         children: [
-          _TopBar(goal: goal),
-          _Hero(goal: goal, controller: _starController),
+          // Hero bleeds up under the status bar; the top bar floats over it.
+          Stack(
+            children: [
+              _Hero(goal: goal, controller: _starController),
+              Positioned(left: 0, right: 0, top: 0, child: _TopBar(goal: goal)),
+            ],
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
             child: HorizonSegmentedControl(
@@ -65,9 +71,7 @@ class _GoalDetailScreenState extends ConsumerState<GoalDetailScreen> {
               onChanged: (i) => setState(() => _segment = i),
             ),
           ),
-          Expanded(
-            child: _segment == 0 ? JourneyTab(goal: goal) : GoalDashboardTab(goal: goal),
-          ),
+          Expanded(child: _segment == 0 ? JourneyTab(goal: goal) : GoalDashboardTab(goal: goal)),
         ],
       ),
     );
@@ -81,8 +85,11 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Let the star bleed up through the status-bar area — ignore the top safe
+    // area so the formation feels boundless behind the top bar.
+    final topInset = MediaQuery.of(context).padding.top;
     return SizedBox(
-      height: 240,
+      height: 240 + topInset,
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -90,16 +97,10 @@ class _Hero extends StatelessWidget {
           StarFormationView(controller: controller, color: goal.accent),
           Positioned(
             bottom: 16,
-            child: Column(
-              children: [
-                Text(
-                  goal.title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 4),
-                Text(goal.starStateText, style: TextStyle(fontSize: 14, color: goal.accent.withValues(alpha: 0.9))),
-              ],
+            child: Text(
+              goal.starStateText,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: goal.accent.withValues(alpha: 0.9)),
             ),
           ),
         ],
@@ -115,7 +116,7 @@ class _TopBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: EdgeInsets.fromLTRB(8, MediaQuery.of(context).padding.top, 8, 0),
       child: Row(
         children: [
           IconButton(
@@ -123,15 +124,36 @@ class _TopBar extends ConsumerWidget {
             onPressed: () => context.pop(),
           ),
           const Spacer(),
-          PopupMenuButton<GoalStatus>(
-            icon: const Icon(Icons.more_horiz, color: HorizonColors.textPrimary),
-            color: HorizonColors.elevated,
-            onSelected: (s) => ref.read(goalsProvider.notifier).setStatus(goal.id, s),
-            itemBuilder: (_) => [
-              const PopupMenuItem(value: GoalStatus.dormant, child: Text('Let it rest (dormant)')),
-              const PopupMenuItem(value: GoalStatus.completed, child: Text('Mark completed')),
-              const PopupMenuItem(value: GoalStatus.closedChapter, child: Text('Close this chapter')),
-            ],
+          Builder(
+            builder:
+                (buttonContext) => IconButton(
+                  icon: const Icon(Icons.more_horiz, color: HorizonColors.textPrimary),
+                  onPressed: () async {
+                    final status = await showHorizonMenu<GoalStatus>(
+                      context: buttonContext,
+                      actions: const [
+                        HorizonAction(
+                          value: GoalStatus.dormant,
+                          label: 'Let it rest (dormant)',
+                          icon: Icons.nightlight_round,
+                        ),
+                        HorizonAction(
+                          value: GoalStatus.completed,
+                          label: 'Mark completed',
+                          icon: Icons.check_circle_outline,
+                        ),
+                        HorizonAction(
+                          value: GoalStatus.closedChapter,
+                          label: 'Close this chapter',
+                          icon: Icons.auto_stories_outlined,
+                        ),
+                      ],
+                    );
+                    if (status != null) {
+                      ref.read(goalsProvider.notifier).setStatus(goal.id, status);
+                    }
+                  },
+                ),
           ),
         ],
       ),

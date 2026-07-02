@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
+import '../../features/create_goal/create_goal_screen.dart';
 
 /// The bottom-tab shell wrapping Universe | Dashboard | Settings. Each tab is a
 /// branch of a [StatefulNavigationShell], so tabs keep their own nav state.
@@ -22,18 +23,27 @@ class AppTabShell extends StatelessWidget {
       backgroundColor: HorizonColors.bgPrimary,
       extendBody: true,
       body: navigationShell,
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: HorizonColors.border)),
-          color: Color(0xF00A0F1E),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          child: Container(
             height: 64,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: HorizonColors.border),
+              color: const Color(0xF00A0F1E),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.4),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
             child: Row(
               children: [
-                for (int i = 0; i < _tabs.length; i++)
+                for (int i = 0; i < _tabs.length; i++) ...[
                   Expanded(
                     child: _TabItem(
                       data: _tabs[i],
@@ -44,8 +54,53 @@ class AppTabShell extends StatelessWidget {
                       ),
                     ),
                   ),
+                  // Slot the create-star action between the last two tabs.
+                  if (i == _tabs.length - 2)
+                    _CreateStarButton(
+                      onPressed: () async {
+                        final id = await showCreateGoalSheet(context);
+                        if (id != null && context.mounted) context.push('/goal/$id');
+                      },
+                    ),
+                ],
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The create-star action, seated in the center of the tab bar. A soft warm
+/// disc that echoes the stars it creates.
+class _CreateStarButton extends StatelessWidget {
+  const _CreateStarButton({required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFF5C8), Color(0xFFFFD56B)],
+          ),
+          boxShadow: [BoxShadow(color: HorizonColors.warmCore.withValues(alpha: 0.4), blurRadius: 20)],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: const Icon(Icons.add, color: Color(0xFF06111D), size: 24),
           ),
         ),
       ),

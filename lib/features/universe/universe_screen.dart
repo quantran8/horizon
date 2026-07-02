@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/star_travel_transition.dart';
 import '../../app/theme.dart';
 import '../../shared/providers/goals_provider.dart';
 import '../../shared/providers/star_field_provider.dart';
@@ -19,51 +20,25 @@ class UniverseScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: HorizonColors.bgPrimary,
-      // Lift the button clear of the outer shell's floating tab bar (64px + the
-      // bottom safe-area inset), which extends over this screen's body.
-      floatingActionButton: Padding(
-        padding: EdgeInsets.only(bottom: 64 + MediaQuery.of(context).padding.bottom),
-        child: _CreateStarButton(onPressed: () => context.push('/create-goal')),
-      ),
       body: Stack(
         children: [
           Positioned.fill(
-            child: UniverseCanvas(goals: goals, field: field, onTapGoal: (g) => context.push('/goal/${g.id}')),
+            child: UniverseCanvas(
+              goals: goals,
+              field: field,
+              onTapGoal: (g, screenCenter) {
+                // Hand the tapped star's screen position to the route so the
+                // transition flies in from that point (see [starTravelPage]).
+                final size = MediaQuery.of(context).size;
+                context.push(
+                  '/goal/${g.id}',
+                  extra: StarTravelOrigin(center: screenCenter, viewport: size, accent: g.accent),
+                );
+              },
+            ),
           ),
           if (goals.isEmpty) const _EmptyUniverse(),
         ],
-      ),
-    );
-  }
-}
-
-/// A soft floating action button (design.md: 64, circle, soft glow).
-class _CreateStarButton extends StatelessWidget {
-  const _CreateStarButton({required this.onPressed});
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 64,
-      height: 64,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFFFF5C8), Color(0xFFFFD56B)],
-        ),
-        boxShadow: [BoxShadow(color: HorizonColors.warmCore.withValues(alpha: 0.4), blurRadius: 32)],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onPressed,
-          child: const Icon(Icons.add, color: Color(0xFF06111D), size: 28),
-        ),
       ),
     );
   }
