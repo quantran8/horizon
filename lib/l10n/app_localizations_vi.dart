@@ -292,6 +292,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get visitThisStar => 'Ghé thăm ngôi sao này';
 
   @override
+  String get holdToVisit => 'Giữ để ghé thăm';
+
+  @override
   String get progressHistoryHeader => 'Lịch sử tiến độ';
 
   @override
@@ -381,6 +384,27 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get languageVietnamese => 'Tiếng Việt';
+
+  @override
+  String get atmosphereTitle => 'Bầu khí quyển';
+
+  @override
+  String get atmosphereSubtitle => 'Sắc thái bầu trời của bạn';
+
+  @override
+  String get atmosphereDeepSpace => 'Không gian sâu thẳm';
+
+  @override
+  String get atmosphereWarmNebula => 'Tinh vân ấm áp';
+
+  @override
+  String get atmosphereBlueAurora => 'Cực quang xanh';
+
+  @override
+  String get atmosphereQuietDawn => 'Bình minh tĩnh lặng';
+
+  @override
+  String get atmosphereGoldenMemory => 'Ký ức vàng';
 
   @override
   String dateShort(String month, int day, int year) {

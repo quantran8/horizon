@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../shared/atmosphere.dart';
 import 'star_field.dart';
 import 'star_formation_controller.dart';
 import 'star_formation_painter.dart';
@@ -31,6 +32,11 @@ class StarFormationView extends StatefulWidget {
     this.field,
     this.shaderAsset = 'shaders/star.frag',
     this.color = const Color(0xFF8FD8F6),
+    this.onVisitCommitted,
+    this.atmosphere = Atmosphere.deepSpace,
+    this.capsuleCount = 0,
+    this.memoryCount = 0,
+    this.unopenedCapsule = false,
   });
 
   /// External controller. If null, the view manages its own.
@@ -44,6 +50,24 @@ class StarFormationView extends StatefulWidget {
 
   /// Asset path of the fragment shader used to render the 3D star.
   final String shaderAsset;
+
+  /// If set, the star becomes press-to-visit: holding it gathers the dust
+  /// inward (via the controller), and releasing after the hold begins fires
+  /// this callback so the owner can commit a visit. When null the star is
+  /// rotate-only (e.g. small/ambient uses), unchanged from before.
+  final VoidCallback? onVisitCommitted;
+
+  /// The selected sky mood behind the star.
+  final Atmosphere atmosphere;
+
+  /// Number of Future You capsules orbiting this star (decorative).
+  final int capsuleCount;
+
+  /// Number of Living Memories drifting in orbit (decorative; capped in paint).
+  final int memoryCount;
+
+  /// Whether at least one capsule is still sealed (drawn slightly brighter).
+  final bool unopenedCapsule;
 
   @override
   State<StarFormationView> createState() => _StarFormationViewState();
@@ -112,13 +136,42 @@ class _StarFormationViewState extends State<StarFormationView> with SingleTicker
     super.dispose();
   }
 
+  /// Whether a hold-to-visit gather is currently in progress (guards commit).
+  bool _gathering = false;
+
   @override
   Widget build(BuildContext context) {
+    final canVisit = widget.onVisitCommitted != null;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onPanStart: (_) => _controller.beginDrag(),
       onPanUpdate: (d) => _controller.dragBy(d.delta.dx, d.delta.dy),
       onPanEnd: (_) => _controller.endDrag(),
+      // Press-and-hold to visit: the long-press win over the pan recognizer only
+      // once the hold threshold passes, so a quick drag still rotates the star.
+      onLongPressStart: canVisit
+          ? (_) {
+              _gathering = true;
+              _controller.beginGather();
+            }
+          : null,
+      onLongPressEnd: canVisit
+          ? (_) {
+              if (_gathering) {
+                _gathering = false;
+                _controller.endGather();
+                widget.onVisitCommitted!();
+              }
+            }
+          : null,
+      onLongPressCancel: canVisit
+          ? () {
+              if (_gathering) {
+                _gathering = false;
+                _controller.endGather();
+              }
+            }
+          : null,
       child: RepaintBoundary(
         child: CustomPaint(
           size: Size.infinite,
@@ -131,6 +184,15 @@ class _StarFormationViewState extends State<StarFormationView> with SingleTicker
             pitch: _controller.pitch,
             starShader: _starShader,
             color: widget.color,
+            comebackPulse: _controller.comebackPulse,
+            milestonePulse: _controller.milestonePulse,
+            recedePulse: _controller.recedePulse,
+            dormant: _controller.dormant,
+            gather: _controller.gather,
+            atmosphere: widget.atmosphere,
+            capsuleCount: widget.capsuleCount,
+            memoryCount: widget.memoryCount,
+            unopenedCapsule: widget.unopenedCapsule,
           ),
         ),
       ),

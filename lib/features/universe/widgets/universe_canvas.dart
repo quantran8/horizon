@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../../shared/atmosphere.dart';
 import '../../../shared/models/goal.dart';
 import '../../../shared/widgets/star_glyph.dart';
 import '../../../star_formation/star_formation.dart';
@@ -20,10 +21,19 @@ class _PlacedGoal {
 /// cheap glow discs, animated by a single ticker. Tapping a star invokes
 /// [onTapGoal]. No per-star widgets or shaders — that keeps it at 60fps.
 class UniverseCanvas extends StatefulWidget {
-  const UniverseCanvas({super.key, required this.goals, required this.field, required this.onTapGoal});
+  const UniverseCanvas({
+    super.key,
+    required this.goals,
+    required this.field,
+    required this.onTapGoal,
+    this.atmosphere = Atmosphere.deepSpace,
+  });
 
   final List<Goal> goals;
   final StarField field;
+
+  /// The selected sky mood; shifts the backdrop gradient + a faint star tint.
+  final Atmosphere atmosphere;
 
   /// Invoked with the tapped goal and the screen-space centre of its star (in
   /// global logical pixels), so a route transition can fly toward that point.
@@ -112,6 +122,7 @@ class _UniverseCanvasState extends State<UniverseCanvas> with SingleTickerProvid
                       t: _controller.value,
                       transform: _transform.value,
                       viewport: size,
+                      atmosphere: widget.atmosphere,
                     ),
                   );
                 },
@@ -154,12 +165,19 @@ const int _kStarsPerTile = 10;
 /// background is generated per visible tile rather than from a fixed list, so
 /// dragging into empty space always reveals fresh, stable stars.
 class _UniversePainter extends CustomPainter {
-  _UniversePainter({required this.placed, required this.t, required this.transform, required this.viewport});
+  _UniversePainter({
+    required this.placed,
+    required this.t,
+    required this.transform,
+    required this.viewport,
+    required this.atmosphere,
+  });
 
   final List<_PlacedGoal> placed;
   final double t; // 0..1 loop
   final Matrix4 transform; // scene -> screen, from the InteractiveViewer
   final Size viewport; // screen size in logical px
+  final Atmosphere atmosphere; // sky mood: backdrop gradient + star tint
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -203,8 +221,8 @@ class _UniversePainter extends CustomPainter {
       ..shader = ui.Gradient.radial(
         center,
         math.max(viewport.width, viewport.height) * 0.9,
-        const [Color(0xFF0C1535), Color(0xFF091327), Color(0xFF060814)],
-        const [0.0, 0.5, 1.0],
+        atmosphere.skyStops,
+        atmosphere.skyStopPos,
         TileMode.clamp,
       );
     canvas.drawRect(visible, bg);
@@ -231,7 +249,7 @@ class _UniversePainter extends CustomPainter {
           final tw = 0.4 + rand.next() * 2.8;
           final ph = rand.next() * math.pi * 2;
           final twinkle = 0.72 + math.sin(t * math.pi * 2 * tw + ph) * 0.24;
-          starPaint.color = const Color(0xFFE9F7FF).withValues(alpha: (a * twinkle).clamp(0.0, 0.54));
+          starPaint.color = atmosphere.tintBias.withValues(alpha: (a * twinkle).clamp(0.0, 0.54));
           canvas.drawCircle(Offset(x, y), r, starPaint);
         }
       }
@@ -270,5 +288,6 @@ class _UniversePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_UniversePainter old) => old.t != t || old.placed != placed || old.transform != transform;
+  bool shouldRepaint(_UniversePainter old) =>
+      old.t != t || old.placed != placed || old.transform != transform || old.atmosphere != atmosphere;
 }

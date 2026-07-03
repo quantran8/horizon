@@ -21,6 +21,11 @@ uniform float uPulse;        // first-light flash 0..1
 uniform float uYaw;          // camera rotation around the vertical axis (rad)
 uniform float uPitch;        // camera rotation around the horizontal axis (rad)
 uniform vec3  uColor;        // per-goal accent tint (0..1 RGB)
+uniform float uComeback;     // 0..1 warm lift when the star wakes after absence
+uniform float uMilestone;    // 0..1 celebratory corona swell
+uniform float uRecede;       // 0..1 settling motion as the star is let to rest
+uniform float uDormant;      // 0..1 persistent dormancy: dimmer, farther
+uniform float uGather;       // 0..1 hold-to-visit: core warms as dust draws in
 
 out vec4 fragColor;
 
@@ -83,6 +88,17 @@ void main() {
     vec3 col = vec3(0.0);
     float alpha = 0.0;
 
+    // Dormancy dims the whole star (light still present, just distant). The
+    // milestone flare temporarily lifts brightness. Combine into one factor
+    // applied to the emissive layers below. Never reaches 0 — the star endures.
+    float dim = mix(1.0, 0.46, clamp(uDormant, 0.0, 1.0));
+    // The receding motion adds a brief extra settle on top of steady dormancy,
+    // so the moment of being let to rest reads as a soft dip, not an instant cut.
+    dim *= mix(1.0, 0.8, clamp(uRecede, 0.0, 1.0));
+    dim *= 1.0 + uMilestone * 0.35;
+    // Warmth from waking (comeback) and from an active hold-to-visit gather.
+    float warm = clamp(uComeback * 0.6 + uGather * 0.5, 0.0, 1.0);
+
     // Light comes mostly from the front and slightly below/right, matching the
     // reference where the lower half glows brightest. Kept close to the view
     // direction so the sphere reads as a luminous ball, not a shadowed planet.
@@ -109,7 +125,10 @@ void main() {
     // Built from several concentric layers, each with its own reach, colour,
     // brightness and falloff. They breathe out of phase so the aura shimmers
     // instead of pulsing as one solid ring.
-    if (uBloom > 0.001) {
+    // The milestone flare briefly swells the corona even before full energy,
+    // so a reached milestone reads as a small burst of light around the star.
+    float bloom = clamp(uBloom + uMilestone * 0.5, 0.0, 1.4);
+    if (bloom > 0.001) {
         // layer params: xy = colour mixed below, z = radius mult, w = strength
         // We inline five layers from inner (hot/white) to outer (deep blue).
         // Each: reachMult, falloff exponent, strength, breathe speed & phase.
@@ -117,34 +136,34 @@ void main() {
         // Layer 1 - innermost, hot white-cyan, tight and bright.
         {
             float br = 0.94 + 0.06 * sin(uTime * 2.1);
-            float cR = r * (1.62 + uBloom * 0.56) * br;
+            float cR = r * (1.62 + bloom * 0.56) * br;
             float g = pow(1.0 - clamp(hd / cR, 0.0, 1.0), 3.8);
-            col += vec3(0.98, 1.0, 1.0) * g * uBloom * 0.82;
-            alpha = max(alpha, g * uBloom * 0.95);
+            col += vec3(0.98, 1.0, 1.0) * g * bloom * 0.82;
+            alpha = max(alpha, g * bloom * 0.95);
         }
         // Layer 2 - bright accent mid halo.
         {
             float br = 0.9 + 0.1 * sin(uTime * 1.5 + 1.0);
-            float cR = r * (2.18 + uBloom * 0.96) * br;
+            float cR = r * (2.18 + bloom * 0.96) * br;
             float g = pow(1.0 - clamp(hd / cR, 0.0, 1.0), 2.85);
-            col += mix(vec3(1.0), uColor, 0.72) * g * uBloom * 0.68;
-            alpha = max(alpha, g * uBloom * 0.68);
+            col += mix(vec3(1.0), uColor, 0.72) * g * bloom * 0.68;
+            alpha = max(alpha, g * bloom * 0.68);
         }
         // Layer 3 - accent band, wider and softer.
         {
             float br = 0.88 + 0.12 * sin(uTime * 1.1 + 2.3);
-            float cR = r * (2.95 + uBloom * 1.28) * br;
+            float cR = r * (2.95 + bloom * 1.28) * br;
             float g = pow(1.0 - clamp(hd / cR, 0.0, 1.0), 2.3);
-            col += uColor * 0.88 * g * uBloom * 0.46;
-            alpha = max(alpha, g * uBloom * 0.46);
+            col += uColor * 0.88 * g * bloom * 0.46;
+            alpha = max(alpha, g * bloom * 0.46);
         }
         // Layer 4 - outermost deep-accent bloom that melts into the sky.
         {
             float br = 0.85 + 0.15 * sin(uTime * 0.8 + 4.0);
-            float cR = r * (3.85 + uBloom * 1.62) * br;
+            float cR = r * (3.85 + bloom * 1.62) * br;
             float g = pow(1.0 - clamp(hd / cR, 0.0, 1.0), 1.95);
-            col += uColor * 0.58 * g * uBloom * 0.28;
-            alpha = max(alpha, g * uBloom * 0.28);
+            col += uColor * 0.58 * g * bloom * 0.28;
+            alpha = max(alpha, g * bloom * 0.28);
         }
     }
 
@@ -244,6 +263,9 @@ void main() {
 
         // First-light pulse briefly heats the entire surface toward white.
         body = mix(body, vec3(0.84, 0.9, 0.96), clamp(uPulse * 0.08, 0.0, 1.0));
+        // A comeback / hold-to-visit gather warms the surface toward the accent
+        // (not white) — the core glows a little hotter as the star wakes / is held.
+        body = mix(body, mix(vec3(1.0), uColor, 0.4), clamp(warm * 0.16, 0.0, 1.0));
 
         // The body only fully appears as the core forms.
         body *= smoothstep(0.0, 1.0, uCore);
@@ -252,6 +274,8 @@ void main() {
         alpha = max(alpha, smoothstep(0.02, 0.25, uCore));
     }
 
+    // Dormancy dims the whole emission (milestone lifts it); the star stays lit.
+    col *= dim;
     alpha = clamp(alpha, 0.0, 1.0);
     fragColor = vec4(col, alpha);
 }

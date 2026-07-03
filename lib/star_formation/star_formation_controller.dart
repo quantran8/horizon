@@ -39,6 +39,23 @@ class StarFormationController extends ChangeNotifier {
   double _targetEnergy;
   double _firstLightPulse = 0;
 
+  // Emotional feedback pulses (each 0..1, self-decaying in [advance]). They
+  // mirror [_firstLightPulse]: a trigger snaps the value to 1, then it eases
+  // back down every frame. Motion serves emotion — all decays are slow/soft.
+  double _comebackPulse = 0; // returning after absence: dust re-gathers, warm lift
+  double _milestonePulse = 0; // small celebratory flare + a single slow meteor
+  double _recedePulse = 0; // the moment a star is let to rest
+
+  // Persistent: once a star is dormant its light stays present but reads dimmer
+  // and slightly smaller/farther. Unlike the pulses this does not decay.
+  bool _dormant = false;
+
+  // A transient "gather" the user drives by pressing and holding the star
+  // (see the check-in visit gesture). While held it ramps toward 1, pulling the
+  // surrounding dust inward and warming the core; on release it eases back.
+  double _gather = 0;
+  double _gatherTarget = 0;
+
   // 3D orientation of the star (radians) and its angular velocity (rad/frame).
   double _yaw = 0.4;
   double _pitch = 0.15;
@@ -61,6 +78,21 @@ class StarFormationController extends ChangeNotifier {
 
   /// Decaying flash triggered by [firstLight] (0..1).
   double get firstLightPulse => _firstLightPulse;
+
+  /// Decaying warm lift triggered by [comeback] (0..1).
+  double get comebackPulse => _comebackPulse;
+
+  /// Decaying celebratory flare triggered by [milestone] (0..1).
+  double get milestonePulse => _milestonePulse;
+
+  /// Decaying "let to rest" motion triggered by [recede] (0..1).
+  double get recedePulse => _recedePulse;
+
+  /// Whether the star is resting: still lit, but dimmer and slightly farther.
+  bool get dormant => _dormant;
+
+  /// Eased hold-to-visit gather (0..1); pulls dust inward and warms the core.
+  double get gather => _gather;
 
   /// Camera yaw around the vertical axis (radians).
   double get yaw => _yaw;
@@ -114,11 +146,55 @@ class StarFormationController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Returning after an absence: the star wakes. Clears dormancy and fires a
+  /// soft warm lift while the dust briefly re-gathers.
+  void comeback() {
+    _dormant = false;
+    _comebackPulse = 1;
+    notifyListeners();
+  }
+
+  /// A milestone was reached: a small, calm flare (and a single slow meteor,
+  /// drawn by the painter from this pulse). Not confetti.
+  void milestone() {
+    _milestonePulse = 1;
+    notifyListeners();
+  }
+
+  /// Let the star rest: it stays lit but reads dimmer and slightly farther.
+  /// Fires a gentle settling motion and marks the star dormant.
+  void recede() {
+    _dormant = true;
+    _recedePulse = 1;
+    notifyListeners();
+  }
+
+  // --- hold-to-visit gather ------------------------------------------------
+
+  /// Begin pressing/holding the star to visit it; dust starts drawing inward.
+  void beginGather() {
+    _gatherTarget = 1;
+    notifyListeners();
+  }
+
+  /// Release the hold; the gather eases back out. Callers commit the visit
+  /// (e.g. record energy) separately and may fire [comeback] for the payoff.
+  void endGather() {
+    _gatherTarget = 0;
+    notifyListeners();
+  }
+
   /// Return to the initial nebula state immediately.
   void reset() {
     _energy = 0.08;
     _targetEnergy = 0.08;
     _firstLightPulse = 0;
+    _comebackPulse = 0;
+    _milestonePulse = 0;
+    _recedePulse = 0;
+    _dormant = false;
+    _gather = 0;
+    _gatherTarget = 0;
     _yaw = 0.4;
     _pitch = 0.15;
     _yawVel = 0;
@@ -134,8 +210,19 @@ class StarFormationController extends ChangeNotifier {
 
     _energy += (_targetEnergy - _energy) * (1 - math.pow(0.92, f));
     _firstLightPulse *= math.pow(0.955, f).toDouble();
+    // Emotional pulses decay a touch slower than first-light so they read as
+    // calm settling motions rather than a quick flash.
+    _comebackPulse *= math.pow(0.965, f).toDouble();
+    _milestonePulse *= math.pow(0.972, f).toDouble();
+    _recedePulse *= math.pow(0.962, f).toDouble();
+    // Gather eases toward its target (held = 1, released = 0) each frame.
+    _gather += (_gatherTarget - _gather) * (1 - math.pow(0.86, f));
     if ((_energy - _targetEnergy).abs() < 1e-4) _energy = _targetEnergy;
     if (_firstLightPulse < 1e-3) _firstLightPulse = 0;
+    if (_comebackPulse < 1e-3) _comebackPulse = 0;
+    if (_milestonePulse < 1e-3) _milestonePulse = 0;
+    if (_recedePulse < 1e-3) _recedePulse = 0;
+    if ((_gather - _gatherTarget).abs() < 1e-4) _gather = _gatherTarget;
 
     // Rotation: while dragging the user sets the angle directly; otherwise the
     // star glides on leftover velocity and settles into a slow idle spin.

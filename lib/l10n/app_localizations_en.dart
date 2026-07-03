@@ -293,6 +293,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get visitThisStar => 'Visit this star';
 
   @override
+  String get holdToVisit => 'Hold to visit';
+
+  @override
   String get progressHistoryHeader => 'Progress history';
 
   @override
@@ -382,6 +385,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageVietnamese => 'Vietnamese';
+
+  @override
+  String get atmosphereTitle => 'Atmosphere';
+
+  @override
+  String get atmosphereSubtitle => 'The mood of your sky';
+
+  @override
+  String get atmosphereDeepSpace => 'Deep Space';
+
+  @override
+  String get atmosphereWarmNebula => 'Warm Nebula';
+
+  @override
+  String get atmosphereBlueAurora => 'Blue Aurora';
+
+  @override
+  String get atmosphereQuietDawn => 'Quiet Dawn';
+
+  @override
+  String get atmosphereGoldenMemory => 'Golden Memory';
 
   @override
   String dateShort(String month, int day, int year) {

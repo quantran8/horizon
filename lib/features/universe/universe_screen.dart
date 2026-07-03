@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/star_travel_transition.dart';
 import '../../app/theme.dart';
 import '../../l10n/app_localizations.dart';
+import '../../shared/providers/atmosphere_provider.dart';
 import '../../shared/providers/goals_provider.dart';
 import '../../shared/providers/star_field_provider.dart';
 import 'widgets/universe_canvas.dart';
@@ -18,6 +19,7 @@ class UniverseScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final goals = ref.watch(goalsProvider);
     final field = ref.watch(starFieldProvider);
+    final atmosphere = ref.watch(atmosphereProvider);
 
     return Scaffold(
       backgroundColor: HorizonColors.bgPrimary,
@@ -27,6 +29,7 @@ class UniverseScreen extends ConsumerWidget {
             child: UniverseCanvas(
               goals: goals,
               field: field,
+              atmosphere: atmosphere,
               onTapGoal: (g, screenCenter) {
                 // Hand the tapped star's screen position to the route so the
                 // transition flies in from that point (see [starTravelPage]).

@@ -127,6 +127,7 @@
     "placeholders": { "date": { "type": "String" } }
   },
   "visitThisStar": "Visit this star",
+  "holdToVisit": "Hold to visit",
 
   "progressHistoryHeader": "Progress history",
   "checkInHistoryHeader": "Check-in history",
@@ -171,6 +172,14 @@
   "languageSystemDefault": "System default",
   "languageEnglish": "English",
   "languageVietnamese": "Vietnamese",
+
+  "atmosphereTitle": "Atmosphere",
+  "atmosphereSubtitle": "The mood of your sky",
+  "atmosphereDeepSpace": "Deep Space",
+  "atmosphereWarmNebula": "Warm Nebula",
+  "atmosphereBlueAurora": "Blue Aurora",
+  "atmosphereQuietDawn": "Quiet Dawn",
+  "atmosphereGoldenMemory": "Golden Memory",
 
   "dateShort": "{month} {day}, {year}",
   "@dateShort": {

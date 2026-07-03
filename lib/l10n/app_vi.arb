@@ -102,6 +102,7 @@
   "milestonesEmpty": "Chưa có cột mốc nào — con đường vẫn có thể rộng mở.",
   "capsuleOpensOn": "Mở vào {date}",
   "visitThisStar": "Ghé thăm ngôi sao này",
+  "holdToVisit": "Giữ để ghé thăm",
 
   "progressHistoryHeader": "Lịch sử tiến độ",
   "checkInHistoryHeader": "Lịch sử ghé thăm",
@@ -133,6 +134,14 @@
   "languageSystemDefault": "Theo hệ thống",
   "languageEnglish": "Tiếng Anh",
   "languageVietnamese": "Tiếng Việt",
+
+  "atmosphereTitle": "Bầu khí quyển",
+  "atmosphereSubtitle": "Sắc thái bầu trời của bạn",
+  "atmosphereDeepSpace": "Không gian sâu thẳm",
+  "atmosphereWarmNebula": "Tinh vân ấm áp",
+  "atmosphereBlueAurora": "Cực quang xanh",
+  "atmosphereQuietDawn": "Bình minh tĩnh lặng",
+  "atmosphereGoldenMemory": "Ký ức vàng",
 
   "dateShort": "{day} thg {month}, {year}",
   "monthJan": "Th01",

@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 
+import '../shared/atmosphere.dart';
 import 'star_field.dart';
 import 'star_math.dart';
 
@@ -22,11 +23,42 @@ class StarFormationPainter extends CustomPainter {
     required this.pitch,
     required this.starShader,
     this.color = const Color(0xFF8FD8F6),
+    this.comebackPulse = 0,
+    this.milestonePulse = 0,
+    this.recedePulse = 0,
+    this.dormant = false,
+    this.gather = 0,
+    this.atmosphere = Atmosphere.deepSpace,
+    this.capsuleCount = 0,
+    this.memoryCount = 0,
+    this.unopenedCapsule = false,
   });
 
   final StarField field;
   final double energy;
   final double firstLightPulse;
+
+  /// Emotional feedback pulses (0..1), each self-decaying in the controller.
+  final double comebackPulse;
+  final double milestonePulse;
+  final double recedePulse;
+
+  /// Persistent dormancy: the star reads dimmer and slightly farther.
+  final bool dormant;
+
+  /// Hold-to-visit gather (0..1): pulls orbiting dust inward, warms the core.
+  final double gather;
+
+  /// The selected sky mood; shifts the backdrop gradient behind the star.
+  final Atmosphere atmosphere;
+
+  /// Decorative orbiting bodies derived from this goal's content: a Future You
+  /// capsule per [capsuleCount] and a Living Memory mote per [memoryCount]
+  /// (capped in paint for calm/perf). [unopenedCapsule] draws the capsule a
+  /// touch brighter to read as "sealed".
+  final int capsuleCount;
+  final int memoryCount;
+  final bool unopenedCapsule;
 
   /// Per-goal accent tint fed to the star shader (and placeholder disc).
   /// Defaults to the original cyan so existing callers are unaffected.
@@ -66,7 +98,9 @@ class StarFormationPainter extends CustomPainter {
     _drawBackground(canvas, width, height, panX, panY);
     _drawNebulaCloud(canvas, cx, cy, minDim * 0.46, panX, panY);
     _drawDust(canvas, cx, cy, starRadius, width, height, panX, panY);
+    if (milestonePulse > 0.01) _drawMeteor(canvas, cx, cy, minDim);
     _drawStar(canvas, cx, cy, width, height);
+    _drawOrbits(canvas, cx, cy, minDim, starRadius, panX, panY);
     _drawVignette(canvas, width, height);
   }
 
@@ -75,12 +109,17 @@ class StarFormationPainter extends CustomPainter {
     final Offset center = Offset(width * 0.5, height * 0.52);
     final double radius = math.max(width, height) * 0.9;
 
+    // Derive the hero backdrop from the atmosphere's sky stops, easing into a
+    // near-black outer so the star still reads against a deep sky. The two inner
+    // stops come from the atmosphere; the outer two are darkened toward black.
+    final List<Color> sky = atmosphere.skyStops;
+    final Color outer = Color.lerp(sky.last, const Color(0xFF01030A), 0.7)!;
     final Paint bg =
         Paint()
           ..shader = ui.Gradient.radial(
             center,
             radius,
-            const [Color(0xFF0A1C32), Color(0xFF06101F), Color(0xFF030710), Color(0xFF01030A)],
+            [sky[0], sky[1 % sky.length], sky.last, outer],
             const [0.0, 0.34, 0.72, 1.0],
           );
     canvas.drawRect(rect, bg);
@@ -94,11 +133,11 @@ class StarFormationPainter extends CustomPainter {
       final double y = s.y * height + panY * depth;
       final double twinkle = 0.76 + math.sin(time * 0.001 * s.tw + s.ph) * 0.22;
 
-      starPaint.color = const Color(0xFFE9F7FF).withValues(alpha: clampd(s.a * twinkle * 0.58, 0, 0.56));
+      starPaint.color = atmosphere.tintBias.withValues(alpha: clampd(s.a * twinkle * 0.58, 0, 0.56));
       canvas.drawCircle(Offset(x, y), s.r, starPaint);
 
       if (s.r > 1.3 && s.a > 0.6) {
-        starPaint.color = const Color(0xFFE9F7FF).withValues(alpha: clampd(s.a * 0.1 * twinkle, 0, 0.2));
+        starPaint.color = atmosphere.tintBias.withValues(alpha: clampd(s.a * 0.1 * twinkle, 0, 0.2));
         canvas.drawCircle(Offset(x, y), s.r * 2.7, starPaint);
       }
     }
@@ -146,8 +185,12 @@ class StarFormationPainter extends CustomPainter {
     double panY,
   ) {
     final double core = smoothstep(0.26, 0.66, energy);
-    final double pull = smoothstep(0.08, 0.95, energy);
-    final double burst = firstLightPulse;
+    // Holding the star (gather) draws the surrounding dust further inward, so
+    // the ring tightens under the press even before any energy is committed.
+    final double pull = clampd(smoothstep(0.08, 0.95, energy) + gather * 0.35, 0, 1);
+    // The comeback motion briefly unsettles the dust like first-light does, so a
+    // returning star visibly re-gathers its cloud.
+    final double burst = clampd(firstLightPulse + comebackPulse * 0.6, 0, 1);
     // As the star finishes forming, the surrounding dust is accreted into the
     // core and fades away — physically it becomes part of the star itself.
     final double absorb = 1 - smoothstep(0.7, 0.98, energy);
@@ -233,7 +276,12 @@ class StarFormationPainter extends CustomPainter {
       ..setFloat(9, pitch) // uPitch
       ..setFloat(10, color.r) // uColor.x
       ..setFloat(11, color.g) // uColor.y
-      ..setFloat(12, color.b); // uColor.z
+      ..setFloat(12, color.b) // uColor.z
+      ..setFloat(13, comebackPulse.clamp(0.0, 1.0)) // uComeback
+      ..setFloat(14, milestonePulse.clamp(0.0, 1.0)) // uMilestone
+      ..setFloat(15, recedePulse.clamp(0.0, 1.0)) // uRecede
+      ..setFloat(16, dormant ? 1.0 : 0.0) // uDormant
+      ..setFloat(17, gather.clamp(0.0, 1.0)); // uGather
 
     // Must cover the outermost corona layer (see star.frag): up to
     // ~(4.1 + bloom*1.8) * breathe(≈1.0) plus the first-light flash.
@@ -284,6 +332,107 @@ class StarFormationPainter extends CustomPainter {
     canvas.drawCircle(center, haloRadius, haloPaint);
   }
 
+  /// A single slow, soft meteor streak crossing behind the star, drawn while a
+  /// [milestonePulse] is active. Calm — one thin accent-tinted line that fades
+  /// with the pulse, not a shower. Its path is fixed (upper-left → the star) so
+  /// the streak reads as light arriving at the goal.
+  void _drawMeteor(Canvas canvas, double cx, double cy, double minDim) {
+    final double p = milestonePulse.clamp(0.0, 1.0);
+    // Head travels from off the upper-left toward the star as the pulse decays
+    // (pulse starts at 1 and eases to 0, so 1-p advances the head inward).
+    final double travel = 1 - p;
+    final Offset start = Offset(cx - minDim * 0.62, cy - minDim * 0.5);
+    final Offset toStar = Offset(cx, cy) - start;
+    final Offset head = start + toStar * (0.15 + travel * 0.85);
+    // A short tail trailing behind the head.
+    final Offset tail = head - toStar.scale(0.16, 0.16);
+
+    final Paint paint = Paint()
+      ..blendMode = BlendMode.plus
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 2.2
+      ..shader = ui.Gradient.linear(
+        tail,
+        head,
+        [color.withValues(alpha: 0.0), color.withValues(alpha: 0.5 * p)],
+      );
+    canvas.drawLine(tail, head, paint);
+
+    // A soft glowing head.
+    final Paint headGlow = Paint()
+      ..blendMode = BlendMode.plus
+      ..shader = ui.Gradient.radial(head, minDim * 0.05, [
+        Color.lerp(const Color(0xFFFFFFFF), color, 0.4)!.withValues(alpha: 0.6 * p),
+        color.withValues(alpha: 0.0),
+      ]);
+    canvas.drawCircle(head, minDim * 0.05, headGlow);
+  }
+
+  /// Orbiting bodies around the hero: Future You capsule(s) on a tighter warm
+  /// orbit, and Living Memory motes drifting on a wider, slower one. Purely
+  /// decorative and derived from counts. Deterministic per index (via
+  /// [Mulberry32]) so bodies don't jitter between frames; they share the star's
+  /// parallax so the whole system feels attached in 3D.
+  void _drawOrbits(
+    Canvas canvas,
+    double cx,
+    double cy,
+    double minDim,
+    double starRadius,
+    double panX,
+    double panY,
+  ) {
+    if (capsuleCount == 0 && memoryCount == 0) return;
+    // Orbits move with the star, only gently parallaxed (like the dust).
+    const double par = 0.2;
+    final Offset center = Offset(cx + panX * par, cy + panY * par);
+    final double t = time * 0.001;
+    final Paint paint = Paint()..blendMode = BlendMode.plus;
+
+    // --- Living Memory motes: faint light on a wide, slow, tilted orbit. ---
+    final int motes = memoryCount.clamp(0, 7);
+    final double memR = starRadius * 2.4 + minDim * 0.02;
+    for (int i = 0; i < motes; i++) {
+      final rand = Mulberry32(0x9E37 + i * 2654435761 & 0x7fffffff);
+      final double base = rand.next() * math.pi * 2;
+      final double speed = 0.04 + rand.next() * 0.05;
+      final double ecc = 0.62 + rand.next() * 0.12; // vertical squash → tilt
+      final double ring = memR * (0.86 + rand.next() * 0.3);
+      final double a = base + t * speed;
+      final double x = center.dx + math.cos(a) * ring;
+      final double y = center.dy + math.sin(a) * ring * ecc;
+      // Motes behind the star (upper half of the ellipse) read a touch dimmer.
+      final double depth = 0.7 + 0.3 * (math.sin(a) * 0.5 + 0.5);
+      final double tw = 0.7 + math.sin(t * 2.0 + i) * 0.3;
+      final double r = minDim * 0.008;
+      paint.shader = ui.Gradient.radial(Offset(x, y), r * 3.2, [
+        color.withValues(alpha: 0.42 * depth * tw),
+        color.withValues(alpha: 0.0),
+      ]);
+      canvas.drawCircle(Offset(x, y), r * 3.2, paint);
+    }
+
+    // --- Future You capsule(s): a warmer, slightly larger body, tighter orbit. ---
+    final int caps = capsuleCount.clamp(0, 3);
+    final double capR = starRadius * 1.7 + minDim * 0.015;
+    for (int i = 0; i < caps; i++) {
+      final double a = (i / (caps == 0 ? 1 : caps)) * math.pi * 2 + t * 0.11;
+      final double x = center.dx + math.cos(a) * capR;
+      final double y = center.dy + math.sin(a) * capR * 0.58;
+      final double sealed = unopenedCapsule ? 1.0 : 0.7;
+      final double rBody = minDim * 0.013;
+      // Warm double-glow — abstract, not a literal envelope.
+      final Color warm = Color.lerp(const Color(0xFFFFFFFF), color, 0.5)!;
+      paint.shader = ui.Gradient.radial(Offset(x, y), rBody * 3.6, [
+        warm.withValues(alpha: 0.6 * sealed),
+        color.withValues(alpha: 0.28 * sealed),
+        color.withValues(alpha: 0.0),
+      ], const [0.0, 0.5, 1.0]);
+      canvas.drawCircle(Offset(x, y), rBody * 3.6, paint);
+    }
+    paint.shader = null;
+  }
+
   void _drawVignette(Canvas canvas, double width, double height) {
     final Offset center = Offset(width * 0.5, height * 0.52);
     final double inner = math.min(width, height) * 0.16;
@@ -310,6 +459,15 @@ class StarFormationPainter extends CustomPainter {
         oldDelegate.pitch != pitch ||
         oldDelegate.starShader != starShader ||
         oldDelegate.color != color ||
+        oldDelegate.comebackPulse != comebackPulse ||
+        oldDelegate.milestonePulse != milestonePulse ||
+        oldDelegate.recedePulse != recedePulse ||
+        oldDelegate.dormant != dormant ||
+        oldDelegate.gather != gather ||
+        oldDelegate.atmosphere != atmosphere ||
+        oldDelegate.capsuleCount != capsuleCount ||
+        oldDelegate.memoryCount != memoryCount ||
+        oldDelegate.unopenedCapsule != unopenedCapsule ||
         oldDelegate.field != field;
   }
 }

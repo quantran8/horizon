@@ -623,6 +623,12 @@ abstract class AppLocalizations {
   /// **'Visit this star'**
   String get visitThisStar;
 
+  /// No description provided for @holdToVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold to visit'**
+  String get holdToVisit;
+
   /// No description provided for @progressHistoryHeader.
   ///
   /// In en, this message translates to:
@@ -796,6 +802,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Vietnamese'**
   String get languageVietnamese;
+
+  /// No description provided for @atmosphereTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Atmosphere'**
+  String get atmosphereTitle;
+
+  /// No description provided for @atmosphereSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The mood of your sky'**
+  String get atmosphereSubtitle;
+
+  /// No description provided for @atmosphereDeepSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep Space'**
+  String get atmosphereDeepSpace;
+
+  /// No description provided for @atmosphereWarmNebula.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm Nebula'**
+  String get atmosphereWarmNebula;
+
+  /// No description provided for @atmosphereBlueAurora.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue Aurora'**
+  String get atmosphereBlueAurora;
+
+  /// No description provided for @atmosphereQuietDawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet Dawn'**
+  String get atmosphereQuietDawn;
+
+  /// No description provided for @atmosphereGoldenMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Golden Memory'**
+  String get atmosphereGoldenMemory;
 
   /// No description provided for @dateShort.
   ///
