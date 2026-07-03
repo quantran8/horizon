@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
+import '../../l10n/app_localizations.dart';
+import '../../shared/l10n_utils.dart';
 import '../../shared/models/goal.dart';
 import '../../shared/providers/future_you_provider.dart';
 import '../../shared/providers/goals_provider.dart';
@@ -26,31 +28,38 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: HorizonColors.bgPrimary,
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 16, 24, 4),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 4),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Text('Dashboard', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w600)),
+                child: Text(l10n.dashboardTitle,
+                    style: HorizonType.serif(const TextStyle(fontSize: 32, fontWeight: FontWeight.w600))),
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Text('A quiet look across all your journeys.',
-                    style: TextStyle(fontSize: 14, color: HorizonColors.textTertiary)),
+                child: Text(l10n.dashboardSubtitle,
+                    style: const TextStyle(fontSize: 14, color: HorizonColors.textTertiary)),
               ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
               child: HorizonSegmentedControl(
-                segments: const ['Overview', 'Journeys', 'Memories', 'Future You'],
+                segments: [
+                  l10n.segmentOverview,
+                  l10n.segmentJourneys,
+                  l10n.segmentMemories,
+                  l10n.segmentFutureYou,
+                ],
                 selectedIndex: _segment,
                 onChanged: (i) => setState(() => _segment = i),
               ),
@@ -83,6 +92,7 @@ class _OverviewSegment extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final s = ref.watch(lifeSummaryProvider);
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 120),
@@ -90,14 +100,14 @@ class _OverviewSegment extends ConsumerWidget {
         GlassCard(
           child: Row(
             children: [
-              _Metric(value: s.active, label: 'Active'),
-              _Metric(value: s.dormant, label: 'Dormant'),
-              _Metric(value: s.completed, label: 'Completed'),
+              _Metric(value: s.active, label: l10n.metricActive),
+              _Metric(value: s.dormant, label: l10n.metricDormant),
+              _Metric(value: s.completed, label: l10n.metricCompleted),
             ],
           ),
         ),
         Gap.md,
-        Text('You are tending ${s.total} ${s.total == 1 ? 'journey' : 'journeys'}.',
+        Text(l10n.tendingJourneys(s.total),
             style: const TextStyle(fontSize: 15, color: HorizonColors.textSecondary)),
       ],
     );
@@ -128,6 +138,7 @@ class _JourneysSegment extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final goals = ref.watch(goalsProvider);
     final groups = <GoalStatus, List<Goal>>{};
     for (final g in goals) {
@@ -141,7 +152,7 @@ class _JourneysSegment extends ConsumerWidget {
           if ((groups[status] ?? []).isNotEmpty) ...[
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(status.label.toUpperCase(),
+              child: Text(status.label(l10n).toUpperCase(),
                   style: const TextStyle(
                       fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.6,
                       color: HorizonColors.textTertiary)),
@@ -159,6 +170,7 @@ class _JourneyRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: GlassCard(
@@ -175,7 +187,9 @@ class _JourneyRow extends StatelessWidget {
                   Text(goal.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 2),
                   Text(
-                    goal.lastVisitedAt != null ? 'Last visited ${_shortDate(goal.lastVisitedAt!)}' : 'Not visited yet',
+                    goal.lastVisitedAt != null
+                        ? l10n.lastVisited(shortDate(l10n, goal.lastVisitedAt!))
+                        : l10n.notVisitedYet,
                     style: const TextStyle(fontSize: 12, color: HorizonColors.textTertiary),
                   ),
                 ],
@@ -196,9 +210,10 @@ class _MemoriesSegment extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final memories = ref.watch(memoriesProvider);
     if (memories.isEmpty) {
-      return const _EmptyArchive('Memories will appear here when a moment feels worth keeping.');
+      return _EmptyArchive(l10n.memoriesEmpty);
     }
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 120),
@@ -213,9 +228,9 @@ class _MemoriesSegment extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(m.text, style: const TextStyle(fontSize: 15, height: 1.5)),
+                Text(m.text, style: HorizonType.serif(const TextStyle(fontSize: 16, height: 1.5))),
                 const SizedBox(height: 8),
-                Text('${goal?.title ?? 'A journey'} · ${_shortDate(m.createdAt)}',
+                Text('${goal?.title ?? l10n.commonAJourney} · ${shortDate(l10n, m.createdAt)}',
                     style: const TextStyle(fontSize: 12, color: HorizonColors.textTertiary)),
               ],
             ),
@@ -233,9 +248,10 @@ class _FutureYouSegment extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final capsules = ref.watch(futureYouProvider);
     if (capsules.isEmpty) {
-      return const _EmptyArchive('Write something small for a future version of you.');
+      return _EmptyArchive(l10n.futureYouEmpty);
     }
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 120),
@@ -257,10 +273,10 @@ class _FutureYouSegment extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(goal?.title ?? 'A journey',
+                      Text(goal?.title ?? l10n.commonAJourney,
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
                       const SizedBox(height: 2),
-                      Text('${c.status.label} · opens ${_shortDate(c.openAt)}',
+                      Text(l10n.capsuleOpens(c.status.label(l10n), shortDate(l10n, c.openAt)),
                           style: const TextStyle(fontSize: 12, color: HorizonColors.textTertiary)),
                     ],
                   ),
@@ -283,12 +299,8 @@ class _EmptyArchive extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 48),
           child: Text(text,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15, color: HorizonColors.textTertiary, height: 1.6)),
+              style: HorizonType.serif(const TextStyle(
+                  fontSize: 16, color: HorizonColors.textTertiary, height: 1.6))),
         ),
       );
-}
-
-String _shortDate(DateTime d) {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${months[d.month - 1]} ${d.day}, ${d.year}';
 }

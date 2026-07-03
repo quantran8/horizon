@@ -1,0 +1,195 @@
+{
+  "@@locale": "en",
+
+  "appTitle": "Horizon",
+  "@appTitle": { "description": "Application name" },
+
+  "commonCancel": "Cancel",
+  "commonDelete": "Delete",
+  "commonSave": "Save",
+  "commonEdit": "Edit",
+  "commonComingSoon": "{feature} — coming soon",
+  "@commonComingSoon": {
+    "placeholders": { "feature": { "type": "String" } }
+  },
+  "commonDismiss": "Dismiss",
+  "commonAJourney": "A journey",
+  "journeyGone": "This journey is no longer here.",
+
+  "tabUniverse": "Universe",
+  "tabDashboard": "Dashboard",
+  "tabSettings": "Settings",
+
+  "universeEmpty": "A mostly empty sky.\nBegin a journey to light your first star.",
+
+  "dashboardTitle": "Dashboard",
+  "dashboardSubtitle": "A quiet look across all your journeys.",
+  "segmentOverview": "Overview",
+  "segmentJourneys": "Journeys",
+  "segmentMemories": "Memories",
+  "segmentFutureYou": "Future You",
+  "metricActive": "Active",
+  "metricDormant": "Dormant",
+  "metricCompleted": "Completed",
+  "tendingJourneys": "{count, plural, =1{You are tending {count} journey.} other{You are tending {count} journeys.}}",
+  "@tendingJourneys": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "lastVisited": "Last visited {date}",
+  "@lastVisited": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "notVisitedYet": "Not visited yet",
+  "memoriesEmpty": "Memories will appear here when a moment feels worth keeping.",
+  "futureYouEmpty": "Write something small for a future version of you.",
+  "capsuleOpens": "{status} · opens {date}",
+  "@capsuleOpens": {
+    "placeholders": {
+      "status": { "type": "String" },
+      "date": { "type": "String" }
+    }
+  },
+
+  "goalStatusActive": "Active",
+  "goalStatusDormant": "Dormant",
+  "goalStatusCompleted": "Completed",
+  "goalStatusClosedChapter": "Closed Chapter",
+
+  "capsuleStatusScheduled": "Scheduled",
+  "capsuleStatusReadyToOpen": "Ready to open",
+  "capsuleStatusOpened": "Opened",
+  "capsuleStatusArchived": "Archived",
+
+  "moodCalm": "Calm",
+  "moodHopeful": "Hopeful",
+  "moodTired": "Tired",
+  "moodProud": "Proud",
+  "moodUnsure": "Unsure",
+
+  "starStateNebula": "A nebula is gathering",
+  "starStateGathering": "Light is gathering",
+  "starStateCore": "A core is forming",
+  "starStateFirstLight": "First Light is forming",
+  "starStateYoungStar": "A young star, shining",
+
+  "goalMenuLetRest": "Let it rest (dormant)",
+  "goalMenuMarkCompleted": "Mark completed",
+  "goalMenuCloseChapter": "Close this chapter",
+  "segmentJourney": "Journey",
+  "segmentGoalDashboard": "Dashboard",
+
+  "createGoalTitle": "Begin a new journey",
+  "createSectionWhat": "What are you beginning?",
+  "createHintName": "Name this journey",
+  "createSectionWhy": "Why does this matter?",
+  "createHintReason": "The reason you carry this",
+  "createSectionMeasure": "How will you measure it?",
+  "createSectionMeasureSub": "Optional — every journey counts differently.",
+  "createHintCustomUnit": "Name your unit (e.g. chapters)",
+  "createTargetHint": "Target",
+  "createInUnit": "in {unit}",
+  "@createInUnit": {
+    "placeholders": { "unit": { "type": "String" } }
+  },
+  "createSectionLetter": "A letter to future you",
+  "createSectionLetterSub": "Optional — a small note, sealed for later.",
+  "createHintLetter": "Dear future me…",
+  "createSectionStar": "Choose your star",
+  "createButton": "Create star",
+
+  "unitPages": "Pages",
+  "unitBooks": "Books",
+  "unitMoney": "$",
+  "unitKm": "km",
+  "unitSessions": "Sessions",
+  "unitDays": "Days",
+  "unitTimes": "Times",
+  "unitCustom": "Custom…",
+
+  "checkInVisiting": "Visiting {title}",
+  "@checkInVisiting": {
+    "placeholders": { "title": { "type": "String" } }
+  },
+  "checkInPrompt": "How does it feel to be here?",
+  "checkInNoteHint": "Leave a short note (optional)",
+  "checkInKeepMemory": "Keep this as a Living Memory",
+  "checkInMemoryHint": "A moment worth keeping",
+  "checkInComplete": "Complete visit",
+  "checkInProgressLabel": "Progress this visit (optional)",
+  "checkInProgressHint": "e.g. 25",
+
+  "sectionLightCapsule": "Light Capsule",
+  "sectionLivingMemories": "Living Memories",
+  "sectionMilestones": "Milestones",
+  "milestonesEmpty": "No milestones yet — the path can stay open.",
+  "capsuleOpensOn": "Opens {date}",
+  "@capsuleOpensOn": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "visitThisStar": "Visit this star",
+
+  "progressHistoryHeader": "Progress history",
+  "checkInHistoryHeader": "Check-in history",
+  "statStatus": "Status",
+  "statVisits": "Visits",
+  "statMilestones": "Milestones",
+  "noVisitsYet": "No visits yet.",
+  "visited": "Visited",
+  "noProgressLogged": "No progress logged yet.",
+  "updateProgress": "Update progress",
+  "howMuchAdded": "How much did you add?",
+  "logProgress": "Log progress",
+  "newTotalWithTarget": "New total: {current} / {target} {unit}",
+  "@newTotalWithTarget": {
+    "placeholders": {
+      "current": { "type": "String" },
+      "target": { "type": "String" },
+      "unit": { "type": "String" }
+    }
+  },
+  "newTotal": "New total: {current} {unit}",
+  "@newTotal": {
+    "placeholders": {
+      "current": { "type": "String" },
+      "unit": { "type": "String" }
+    }
+  },
+  "editEntry": "Edit this entry",
+  "negativeCorrectionHint": "Use a negative amount to correct an over-count.",
+  "deleteEntryTitle": "Delete this entry?",
+  "deleteEntryBody": "The goal's total will be recalculated without it.",
+
+  "settingsAccount": "Account",
+  "settingsNotifications": "Notifications",
+  "settingsAppearance": "Appearance",
+  "settingsWidgets": "Widgets",
+  "settingsPrivacy": "Privacy",
+  "settingsExportData": "Export Data",
+  "settingsPremium": "Premium",
+  "settingsAbout": "About Horizon",
+  "settingsLanguage": "Language",
+  "languageSystemDefault": "System default",
+  "languageEnglish": "English",
+  "languageVietnamese": "Vietnamese",
+
+  "dateShort": "{month} {day}, {year}",
+  "@dateShort": {
+    "placeholders": {
+      "month": { "type": "String" },
+      "day": { "type": "int" },
+      "year": { "type": "int" }
+    }
+  },
+  "monthJan": "Jan",
+  "monthFeb": "Feb",
+  "monthMar": "Mar",
+  "monthApr": "Apr",
+  "monthMay": "May",
+  "monthJun": "Jun",
+  "monthJul": "Jul",
+  "monthAug": "Aug",
+  "monthSep": "Sep",
+  "monthOct": "Oct",
+  "monthNov": "Nov",
+  "monthDec": "Dec"
+}

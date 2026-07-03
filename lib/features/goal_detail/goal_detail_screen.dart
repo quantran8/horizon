@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../shared/models/goal.dart';
 import '../../shared/models/star_state_text.dart';
 import '../../shared/providers/goals_provider.dart';
@@ -40,12 +41,13 @@ class _GoalDetailScreenState extends ConsumerState<GoalDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final goal = ref.watch(goalByIdProvider(widget.goalId));
 
     if (goal == null) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: HorizonColors.bgPrimary,
-        body: Center(child: Text('This journey is no longer here.')),
+        body: Center(child: Text(l10n.journeyGone)),
       );
     }
 
@@ -66,7 +68,7 @@ class _GoalDetailScreenState extends ConsumerState<GoalDetailScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
             child: HorizonSegmentedControl(
-              segments: const ['Journey', 'Dashboard'],
+              segments: [l10n.segmentJourney, l10n.segmentGoalDashboard],
               selectedIndex: _segment,
               onChanged: (i) => setState(() => _segment = i),
             ),
@@ -98,9 +100,10 @@ class _Hero extends StatelessWidget {
           Positioned(
             bottom: 16,
             child: Text(
-              goal.starStateText,
+              goal.starStateText(AppLocalizations.of(context)),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: goal.accent.withValues(alpha: 0.9)),
+              style: HorizonType.serif(
+                  TextStyle(fontSize: 15, color: goal.accent.withValues(alpha: 0.9))),
             ),
           ),
         ],
@@ -115,6 +118,7 @@ class _TopBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(8, MediaQuery.of(context).padding.top, 8, 0),
       child: Row(
@@ -131,20 +135,20 @@ class _TopBar extends ConsumerWidget {
                   onPressed: () async {
                     final status = await showHorizonMenu<GoalStatus>(
                       context: buttonContext,
-                      actions: const [
+                      actions: [
                         HorizonAction(
                           value: GoalStatus.dormant,
-                          label: 'Let it rest (dormant)',
+                          label: l10n.goalMenuLetRest,
                           icon: Icons.nightlight_round,
                         ),
                         HorizonAction(
                           value: GoalStatus.completed,
-                          label: 'Mark completed',
+                          label: l10n.goalMenuMarkCompleted,
                           icon: Icons.check_circle_outline,
                         ),
                         HorizonAction(
                           value: GoalStatus.closedChapter,
-                          label: 'Close this chapter',
+                          label: l10n.goalMenuCloseChapter,
                           icon: Icons.auto_stories_outlined,
                         ),
                       ],

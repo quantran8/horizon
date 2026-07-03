@@ -1,25 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
+import '../../l10n/app_localizations.dart';
+import '../../shared/providers/locale_provider.dart';
 
 /// The technical/system layer, clearly separated from journey content
-/// (spec §5.4). Minimal stub for the MVP — rows are non-functional.
-class SettingsScreen extends StatelessWidget {
+/// (spec §5.4). Minimal stub for the MVP — most rows are non-functional, but
+/// Language is live so the app can be switched between English and Vietnamese.
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  static const _rows = [
-    (Icons.person_outline, 'Account'),
-    (Icons.notifications_none, 'Notifications'),
-    (Icons.palette_outlined, 'Appearance'),
-    (Icons.widgets_outlined, 'Widgets'),
-    (Icons.lock_outline, 'Privacy'),
-    (Icons.download_outlined, 'Export Data'),
-    (Icons.star_outline, 'Premium'),
-    (Icons.info_outline, 'About Horizon'),
-  ];
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final locale = ref.watch(localeProvider);
+
+    // (icon, label) for the placeholder rows below the language picker.
+    final rows = <(IconData, String)>[
+      (Icons.person_outline, l10n.settingsAccount),
+      (Icons.notifications_none, l10n.settingsNotifications),
+      (Icons.palette_outlined, l10n.settingsAppearance),
+      (Icons.widgets_outlined, l10n.settingsWidgets),
+      (Icons.lock_outline, l10n.settingsPrivacy),
+      (Icons.download_outlined, l10n.settingsExportData),
+      (Icons.star_outline, l10n.settingsPremium),
+      (Icons.info_outline, l10n.settingsAbout),
+    ];
+
     return Scaffold(
       backgroundColor: HorizonColors.bgPrimary,
       body: SafeArea(
@@ -27,11 +35,24 @@ class SettingsScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 120),
           children: [
-            const Padding(
-              padding: EdgeInsets.only(bottom: 16),
-              child: Text('Settings', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w600)),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Text(l10n.tabSettings,
+                  style: HorizonType.serif(const TextStyle(fontSize: 32, fontWeight: FontWeight.w600))),
             ),
-            for (final row in _rows)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.language_outlined, color: HorizonColors.textSecondary),
+              title: Text(l10n.settingsLanguage, style: const TextStyle(fontSize: 16)),
+              subtitle: Text(
+                _localeLabel(l10n, locale),
+                style: const TextStyle(fontSize: 13, color: HorizonColors.textTertiary),
+              ),
+              trailing: const Icon(Icons.chevron_right, color: HorizonColors.textTertiary),
+              onTap: () => _showLanguageSheet(context, ref),
+            ),
+            const Divider(color: HorizonColors.border, height: 24),
+            for (final row in rows)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(row.$1, color: HorizonColors.textSecondary),
@@ -41,13 +62,71 @@ class SettingsScreen extends StatelessWidget {
                   SnackBar(
                     behavior: SnackBarBehavior.floating,
                     backgroundColor: HorizonColors.elevated,
-                    content: Text('${row.$2} — coming soon'),
+                    content: Text(l10n.commonComingSoon(row.$2)),
                   ),
                 ),
               ),
           ],
         ),
       ),
+    );
+  }
+
+  /// Human label for the current locale choice (null == follow device).
+  String _localeLabel(AppLocalizations l10n, Locale? locale) {
+    return switch (locale?.languageCode) {
+      'en' => l10n.languageEnglish,
+      'vi' => l10n.languageVietnamese,
+      _ => l10n.languageSystemDefault,
+    };
+  }
+
+  void _showLanguageSheet(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final current = ref.read(localeProvider);
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: HorizonColors.bgSecondary,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(HorizonRadii.modal)),
+      ),
+      builder: (sheetContext) {
+        // (label, locale) — null locale means "follow the device".
+        final options = <(String, Locale?)>[
+          (l10n.languageSystemDefault, null),
+          (l10n.languageEnglish, const Locale('en')),
+          (l10n.languageVietnamese, const Locale('vi')),
+        ];
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(l10n.settingsLanguage,
+                      style: HorizonType.serif(
+                          const TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
+                ),
+              ),
+              for (final option in options)
+                RadioListTile<String?>(
+                  value: option.$2?.languageCode,
+                  groupValue: current?.languageCode,
+                  activeColor: HorizonColors.warmCore,
+                  title: Text(option.$1, style: const TextStyle(fontSize: 16)),
+                  onChanged: (_) {
+                    ref.read(localeProvider.notifier).setLocale(option.$2);
+                    Navigator.of(sheetContext).pop();
+                  },
+                ),
+              Gap.md,
+            ],
+          ),
+        );
+      },
     );
   }
 }

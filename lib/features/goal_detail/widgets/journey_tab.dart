@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../shared/l10n_utils.dart';
 import '../../../shared/models/goal.dart';
 import '../../../shared/providers/goals_provider.dart';
 import '../../../shared/providers/memories_provider.dart';
@@ -18,18 +20,19 @@ class JourneyTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final memories = ref.watch(memoriesForGoalProvider(goal.id));
     final capsules = ref.watch(capsulesForGoalProvider(goal.id));
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
       children: [
-        PrimaryButton(label: 'Visit this star', onPressed: () => context.push('/check-in/${goal.id}')),
+        PrimaryButton(label: l10n.visitThisStar, onPressed: () => context.push('/check-in/${goal.id}')),
         Gap.lg,
-        _SectionHeader('Light Capsule'),
+        _SectionHeader(l10n.sectionLightCapsule),
         Gap.sm,
         if (capsules.isEmpty)
-          const _GentleEmpty('Write something small for a future version of you.')
+          _GentleEmpty(l10n.futureYouEmpty)
         else
           for (final c in capsules)
             Padding(
@@ -44,11 +47,11 @@ class JourneyTab extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(c.status.label,
+                          Text(c.status.label(l10n),
                               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                           const SizedBox(height: 4),
                           Text(
-                            'Opens ${_shortDate(c.openAt)}',
+                            l10n.capsuleOpensOn(shortDate(l10n, c.openAt)),
                             style: const TextStyle(fontSize: 12, color: HorizonColors.textTertiary),
                           ),
                         ],
@@ -59,10 +62,10 @@ class JourneyTab extends ConsumerWidget {
               ),
             ),
         Gap.lg,
-        _SectionHeader('Living Memories'),
+        _SectionHeader(l10n.sectionLivingMemories),
         Gap.sm,
         if (memories.isEmpty)
-          const _GentleEmpty('Memories will appear here when a moment feels worth keeping.')
+          _GentleEmpty(l10n.memoriesEmpty)
         else
           for (final m in memories)
             Padding(
@@ -72,19 +75,19 @@ class JourneyTab extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(m.text, style: const TextStyle(fontSize: 15, height: 1.5)),
+                    Text(m.text, style: HorizonType.serif(const TextStyle(fontSize: 16, height: 1.5))),
                     const SizedBox(height: 8),
-                    Text(_shortDate(m.createdAt),
+                    Text(shortDate(l10n, m.createdAt),
                         style: const TextStyle(fontSize: 12, color: HorizonColors.textTertiary)),
                   ],
                 ),
               ),
             ),
         Gap.lg,
-        _SectionHeader('Milestones'),
+        _SectionHeader(l10n.sectionMilestones),
         Gap.sm,
         if (goal.milestones.isEmpty)
-          const _GentleEmpty('No milestones yet — the path can stay open.')
+          _GentleEmpty(l10n.milestonesEmpty)
         else
           for (final m in goal.milestones)
             _MilestoneRow(
@@ -157,9 +160,4 @@ class _GentleEmpty extends StatelessWidget {
         child: Text(text,
             style: const TextStyle(fontSize: 14, color: HorizonColors.textTertiary, height: 1.5)),
       );
-}
-
-String _shortDate(DateTime d) {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${months[d.month - 1]} ${d.day}, ${d.year}';
 }

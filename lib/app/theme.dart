@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Design tokens from `design.md`, exposed as Flutter constants + a [ThemeData].
 ///
@@ -55,6 +56,18 @@ abstract final class HorizonMotion {
   static const slow = Duration(milliseconds: 600);
 }
 
+/// Typography helpers.
+///
+/// UI and body copy use **Inter**; hero headlines and poetic copy
+/// (Memory / Future You) use **Fraunces**.
+abstract final class HorizonType {
+  /// Inter — the app/body typeface.
+  static TextStyle sans([TextStyle? style]) => GoogleFonts.inter(textStyle: style);
+
+  /// Fraunces — for hero headlines and poetic copy.
+  static TextStyle serif([TextStyle? style]) => GoogleFonts.fraunces(textStyle: style);
+}
+
 /// Spacing scale (8pt base).
 abstract final class Gap {
   static const xs = SizedBox(height: 4, width: 4);
@@ -76,21 +89,38 @@ ThemeData buildHorizonTheme() {
       surface: HorizonColors.surface,
       onSurface: HorizonColors.textPrimary,
     ),
-    textTheme: base.textTheme
+    textTheme: GoogleFonts.interTextTheme(base.textTheme)
         .apply(
           bodyColor: HorizonColors.textPrimary,
           displayColor: HorizonColors.textPrimary,
-          fontFamily: 'Inter',
         )
         .copyWith(
-          displayLarge: const TextStyle(fontSize: 40, fontWeight: FontWeight.w600, height: 1.1),
-          headlineLarge: const TextStyle(fontSize: 32, fontWeight: FontWeight.w600, height: 1.2),
-          headlineMedium: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, height: 1.3),
-          headlineSmall: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, height: 1.3),
-          titleLarge: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, height: 1.4),
-          bodyLarge: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400, height: 1.6),
-          bodyMedium: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400, height: 1.6),
-          labelSmall: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, height: 1.5),
+          // Hero headlines + poetic copy → Fraunces (serif).
+          displayLarge: HorizonType.serif(
+            const TextStyle(fontSize: 40, fontWeight: FontWeight.w600, height: 1.1),
+          ),
+          headlineLarge: HorizonType.serif(
+            const TextStyle(fontSize: 32, fontWeight: FontWeight.w600, height: 1.2),
+          ),
+          headlineMedium: HorizonType.serif(
+            const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, height: 1.3),
+          ),
+          // Below headline scale → Inter (UI / body).
+          headlineSmall: HorizonType.sans(
+            const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, height: 1.3),
+          ),
+          titleLarge: HorizonType.sans(
+            const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, height: 1.4),
+          ),
+          bodyLarge: HorizonType.sans(
+            const TextStyle(fontSize: 16, fontWeight: FontWeight.w400, height: 1.6),
+          ),
+          bodyMedium: HorizonType.sans(
+            const TextStyle(fontSize: 14, fontWeight: FontWeight.w400, height: 1.6),
+          ),
+          labelSmall: HorizonType.sans(
+            const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, height: 1.5),
+          ),
         ),
   );
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../shared/models/check_in.dart';
 import '../../shared/providers/check_ins_provider.dart';
 import '../../shared/providers/goals_provider.dart';
@@ -56,11 +57,12 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final goal = ref.watch(goalByIdProvider(widget.goalId));
     if (goal == null) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: HorizonColors.bgPrimary,
-        body: Center(child: Text('This journey is no longer here.')),
+        body: Center(child: Text(l10n.journeyGone)),
       );
     }
 
@@ -69,13 +71,13 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         leading: IconButton(icon: const Icon(Icons.close), onPressed: () => context.pop()),
-        title: Text('Visiting ${goal.title}', style: const TextStyle(fontSize: 16)),
+        title: Text(l10n.checkInVisiting(goal.title), style: const TextStyle(fontSize: 16)),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
         children: [
-          const Text('How does it feel to be here?',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+          Text(l10n.checkInPrompt,
+              style: HorizonType.serif(const TextStyle(fontSize: 22, fontWeight: FontWeight.w600))),
           Gap.lg,
           Wrap(
             spacing: 10,
@@ -91,7 +93,7 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
             ],
           ),
           Gap.lg,
-          _Note(controller: _note, hint: 'Leave a short note (optional)'),
+          _Note(controller: _note, hint: l10n.checkInNoteHint),
           if (goal.unit != null) ...[
             Gap.lg,
             _ProgressField(controller: _progress, unit: goal.unit!, accent: goal.accent),
@@ -102,14 +104,14 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
             onChanged: (v) => setState(() => _keepMemory = v),
             activeColor: goal.accent,
             contentPadding: EdgeInsets.zero,
-            title: const Text('Keep this as a Living Memory', style: TextStyle(fontSize: 15)),
+            title: Text(l10n.checkInKeepMemory, style: const TextStyle(fontSize: 15)),
           ),
           if (_keepMemory) ...[
             Gap.sm,
-            _Note(controller: _memory, hint: 'A moment worth keeping'),
+            _Note(controller: _memory, hint: l10n.checkInMemoryHint),
           ],
           Gap.xl,
-          PrimaryButton(label: 'Complete visit', onPressed: _complete),
+          PrimaryButton(label: l10n.checkInComplete, onPressed: _complete),
         ],
       ),
     );
@@ -134,7 +136,8 @@ class _MoodChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(HorizonRadii.chip),
           border: Border.all(color: selected ? accent : HorizonColors.border),
         ),
-        child: Text('${mood.glyph}  ${mood.label}', style: const TextStyle(fontSize: 14)),
+        child: Text('${mood.glyph}  ${mood.label(AppLocalizations.of(context))}',
+            style: const TextStyle(fontSize: 14)),
       ),
     );
   }
@@ -154,7 +157,7 @@ class _ProgressField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Progress this visit (optional)',
+          AppLocalizations.of(context).checkInProgressLabel,
           style: const TextStyle(fontSize: 14, color: HorizonColors.textSecondary),
         ),
         Gap.sm,
@@ -164,7 +167,7 @@ class _ProgressField extends StatelessWidget {
           inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
           style: const TextStyle(fontSize: 16),
           decoration: InputDecoration(
-            hintText: 'e.g. 25',
+            hintText: AppLocalizations.of(context).checkInProgressHint,
             hintStyle: const TextStyle(color: HorizonColors.textTertiary),
             prefixText: '+ ',
             prefixStyle: TextStyle(fontSize: 16, color: accent),

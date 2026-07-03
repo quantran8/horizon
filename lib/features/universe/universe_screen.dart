@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/star_travel_transition.dart';
 import '../../app/theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../shared/providers/goals_provider.dart';
 import '../../shared/providers/star_field_provider.dart';
 import 'widgets/universe_canvas.dart';
@@ -49,15 +50,16 @@ class _EmptyUniverse extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const IgnorePointer(
+    return IgnorePointer(
       child: Align(
-        alignment: Alignment(0, 0.35),
+        alignment: const Alignment(0, 0.35),
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 48),
           child: Text(
-            'A mostly empty sky.\nBegin a journey to light your first star.',
+            AppLocalizations.of(context).universeEmpty,
             textAlign: TextAlign.center,
-            style: TextStyle(color: HorizonColors.textTertiary, fontSize: 15, height: 1.6),
+            style: HorizonType.serif(const TextStyle(
+                color: HorizonColors.textTertiary, fontSize: 16, height: 1.6)),
           ),
         ),
       ),

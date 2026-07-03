@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../shared/l10n_utils.dart';
 import '../../../shared/models/goal.dart';
 import '../../../shared/providers/check_ins_provider.dart';
 import '../../../shared/widgets/glass_card.dart';
@@ -16,6 +18,7 @@ class GoalDashboardTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final checkIns = ref.watch(checkInsForGoalProvider(goal.id));
     final doneMilestones = goal.milestones.where((m) => m.completed).length;
 
@@ -25,7 +28,7 @@ class GoalDashboardTab extends ConsumerWidget {
         if (goal.unit != null) ...[
           ProgressCard(goal: goal),
           Gap.lg,
-          const _Header('Progress history'),
+          _Header(l10n.progressHistoryHeader),
           Gap.sm,
           ProgressHistory(goal: goal),
           Gap.lg,
@@ -33,20 +36,20 @@ class GoalDashboardTab extends ConsumerWidget {
         GlassCard(
           child: Row(
             children: [
-              _Stat(label: 'Status', value: goal.status.label),
-              _Stat(label: 'Visits', value: '${checkIns.length}'),
-              _Stat(label: 'Milestones', value: '$doneMilestones/${goal.milestones.length}'),
+              _Stat(label: l10n.statStatus, value: goal.status.label(l10n)),
+              _Stat(label: l10n.statVisits, value: '${checkIns.length}'),
+              _Stat(label: l10n.statMilestones, value: '$doneMilestones/${goal.milestones.length}'),
             ],
           ),
         ),
         Gap.lg,
-        const _Header('Check-in history'),
+        _Header(l10n.checkInHistoryHeader),
         Gap.sm,
         if (checkIns.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text('No visits yet.',
-                style: TextStyle(color: HorizonColors.textTertiary, fontSize: 14)),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(l10n.noVisitsYet,
+                style: const TextStyle(color: HorizonColors.textTertiary, fontSize: 14)),
           )
         else
           for (final c in checkIns)
@@ -65,9 +68,9 @@ class GoalDashboardTab extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(c.note ?? 'Visited', style: const TextStyle(fontSize: 14, height: 1.4)),
+                          Text(c.note ?? l10n.visited, style: const TextStyle(fontSize: 14, height: 1.4)),
                           const SizedBox(height: 4),
-                          Text(_shortDate(c.createdAt),
+                          Text(shortDate(l10n, c.createdAt),
                               style: const TextStyle(fontSize: 12, color: HorizonColors.textTertiary)),
                         ],
                       ),
@@ -111,9 +114,4 @@ class _Header extends StatelessWidget {
           color: HorizonColors.textTertiary,
         ),
       );
-}
-
-String _shortDate(DateTime d) {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${months[d.month - 1]} ${d.day}, ${d.year}';
 }

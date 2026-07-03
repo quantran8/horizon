@@ -1,14 +1,26 @@
+import '../../l10n/app_localizations.dart';
+
 /// A mood recorded during a visit to a goal.
 enum Mood {
-  calm('Calm', '🌙'),
-  hopeful('Hopeful', '✨'),
-  tired('Tired', '💤'),
-  proud('Proud', '🌟'),
-  unsure('Unsure', '🌫️');
+  calm('🌙'),
+  hopeful('✨'),
+  tired('💤'),
+  proud('🌟'),
+  unsure('🌫️');
 
-  const Mood(this.label, this.glyph);
-  final String label;
+  const Mood(this.glyph);
+
+  /// The emoji shown on the mood chip (locale-independent).
   final String glyph;
+
+  /// Localized display label for this mood.
+  String label(AppLocalizations l10n) => switch (this) {
+        Mood.calm => l10n.moodCalm,
+        Mood.hopeful => l10n.moodHopeful,
+        Mood.tired => l10n.moodTired,
+        Mood.proud => l10n.moodProud,
+        Mood.unsure => l10n.moodUnsure,
+      };
 }
 
 /// A single visit / check-in to a goal.

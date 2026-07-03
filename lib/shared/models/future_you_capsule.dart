@@ -1,12 +1,19 @@
+import '../../l10n/app_localizations.dart';
+
 /// State of a Light Capsule / Future You letter.
 enum CapsuleStatus {
-  scheduled('Scheduled'),
-  readyToOpen('Ready to open'),
-  opened('Opened'),
-  archived('Archived');
+  scheduled,
+  readyToOpen,
+  opened,
+  archived;
 
-  const CapsuleStatus(this.label);
-  final String label;
+  /// Localized display label for this status.
+  String label(AppLocalizations l10n) => switch (this) {
+        CapsuleStatus.scheduled => l10n.capsuleStatusScheduled,
+        CapsuleStatus.readyToOpen => l10n.capsuleStatusReadyToOpen,
+        CapsuleStatus.opened => l10n.capsuleStatusOpened,
+        CapsuleStatus.archived => l10n.capsuleStatusArchived,
+      };
 }
 
 /// A letter to a future version of the user, sealed until [openAt].

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../shared/models/accent_palette.dart';
 import '../../shared/providers/future_you_provider.dart';
 import '../../shared/providers/goals_provider.dart';
@@ -51,9 +52,22 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
   /// preset is the free-text "Custom…" escape hatch.
   int _unitIndex = -1;
 
-  static const _unitPresets = <String>['Pages', 'Books', '\$', 'km', 'Sessions', 'Days', 'Times', 'Custom…'];
+  /// Unit chips, localized. The last entry is the free-text "Custom…" escape
+  /// hatch (matched by index, so its label can be translated freely).
+  List<String> _unitPresets(AppLocalizations l10n) => [
+        l10n.unitPages,
+        l10n.unitBooks,
+        l10n.unitMoney,
+        l10n.unitKm,
+        l10n.unitSessions,
+        l10n.unitDays,
+        l10n.unitTimes,
+        l10n.unitCustom,
+      ];
 
-  bool get _isCustomUnit => _unitIndex == _unitPresets.length - 1;
+  static const _unitCount = 8;
+
+  bool get _isCustomUnit => _unitIndex == _unitCount - 1;
 
   @override
   void dispose() {
@@ -67,13 +81,13 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
   }
 
   /// Resolve the chosen unit into a label, or null when none was picked.
-  String? get _resolvedUnit {
+  String? _resolvedUnit(AppLocalizations l10n) {
     if (_unitIndex < 0) return null;
     if (_isCustomUnit) {
       final custom = _customUnit.text.trim();
       return custom.isEmpty ? null : custom;
     }
-    return _unitPresets[_unitIndex];
+    return _unitPresets(l10n)[_unitIndex];
   }
 
   void _create() {
@@ -84,7 +98,7 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
           title: _title.text,
           intention: _intention.text,
           accent: accent,
-          unit: _resolvedUnit,
+          unit: _resolvedUnit(AppLocalizations.of(context)),
           target: double.tryParse(_target.text.trim()),
         );
     if (_letter.text.trim().isNotEmpty) {
@@ -96,6 +110,8 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final unitPresets = _unitPresets(l10n);
     final canCreate = _title.text.trim().isNotEmpty;
     final viewInsets = MediaQuery.of(context).viewInsets.bottom;
 
@@ -148,10 +164,11 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
                       children: [
                         Row(
                           children: [
-                            const Expanded(
+                            Expanded(
                               child: Text(
-                                'Begin a new journey',
-                                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, height: 1.2),
+                                l10n.createGoalTitle,
+                                style: HorizonType.serif(const TextStyle(
+                                    fontSize: 26, fontWeight: FontWeight.w600, height: 1.2)),
                               ),
                             ),
                             IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
@@ -160,24 +177,24 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
                         Gap.lg,
 
                         _Section(
-                          prompt: 'What are you beginning?',
+                          prompt: l10n.createSectionWhat,
                           child: _Field(
                             controller: _title,
-                            hint: 'Name this journey',
+                            hint: l10n.createHintName,
                             onChanged: (_) => setState(() {}),
                           ),
                         ),
 
                         _Section(
-                          prompt: 'Why does this matter?',
-                          child: _Field(controller: _intention, hint: 'The reason you carry this', maxLines: 4),
+                          prompt: l10n.createSectionWhy,
+                          child: _Field(controller: _intention, hint: l10n.createHintReason, maxLines: 4),
                         ),
 
                         _Section(
-                          prompt: 'How will you measure it?',
-                          subtitle: 'Optional — every journey counts differently.',
+                          prompt: l10n.createSectionMeasure,
+                          subtitle: l10n.createSectionMeasureSub,
                           child: _MeasurementPicker(
-                            presets: _unitPresets,
+                            presets: unitPresets,
                             selected: _unitIndex,
                             onSelected: (i) => setState(() => _unitIndex = i),
                             isCustom: _isCustomUnit,
@@ -186,19 +203,19 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
                             unitLabel:
                                 _isCustomUnit
                                     ? (_customUnit.text.trim().isEmpty ? null : _customUnit.text.trim())
-                                    : (_unitIndex >= 0 ? _unitPresets[_unitIndex] : null),
+                                    : (_unitIndex >= 0 ? unitPresets[_unitIndex] : null),
                             onChanged: () => setState(() {}),
                           ),
                         ),
 
                         _Section(
-                          prompt: 'A letter to future you',
-                          subtitle: 'Optional — a small note, sealed for later.',
-                          child: _Field(controller: _letter, hint: 'Dear future me…', maxLines: 4),
+                          prompt: l10n.createSectionLetter,
+                          subtitle: l10n.createSectionLetterSub,
+                          child: _Field(controller: _letter, hint: l10n.createHintLetter, maxLines: 4),
                         ),
 
                         _Section(
-                          prompt: 'Choose your star',
+                          prompt: l10n.createSectionStar,
                           child: _AccentPicker(
                             selected: _accentIndex,
                             onSelected: (i) => setState(() => _accentIndex = i),
@@ -210,7 +227,7 @@ class _CreateGoalSheetState extends ConsumerState<_CreateGoalSheet> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                  child: PrimaryButton(label: 'Create star', onPressed: canCreate ? _create : null),
+                  child: PrimaryButton(label: l10n.createButton, onPressed: canCreate ? _create : null),
                 ),
               ],
             ),
@@ -234,7 +251,7 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(prompt, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, height: 1.3)),
+          Text(prompt, style: HorizonType.serif(const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, height: 1.3))),
           if (subtitle != null) ...[
             const SizedBox(height: 6),
             Text(subtitle!, style: const TextStyle(fontSize: 14, color: HorizonColors.textTertiary)),
@@ -272,6 +289,7 @@ class _MeasurementPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -285,7 +303,7 @@ class _MeasurementPicker extends StatelessWidget {
         ),
         if (isCustom) ...[
           Gap.md,
-          _Field(controller: customController, hint: 'Name your unit (e.g. chapters)', onChanged: (_) => onChanged()),
+          _Field(controller: customController, hint: l10n.createHintCustomUnit, onChanged: (_) => onChanged()),
         ],
         if (selected >= 0) ...[
           Gap.md,
@@ -296,7 +314,7 @@ class _MeasurementPicker extends StatelessWidget {
                 width: 120,
                 child: _Field(
                   controller: targetController,
-                  hint: 'Target',
+                  hint: l10n.createTargetHint,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
                   onChanged: (_) => onChanged(),
@@ -305,7 +323,7 @@ class _MeasurementPicker extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  unitLabel == null ? '' : 'in $unitLabel',
+                  unitLabel == null ? '' : l10n.createInUnit(unitLabel!),
                   style: const TextStyle(fontSize: 16, color: HorizonColors.textSecondary),
                 ),
               ),

@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../shared/l10n_utils.dart';
 import '../../../shared/models/goal.dart';
 import '../../../shared/models/progress_entry.dart';
 import '../../../shared/providers/progress_entries_provider.dart';
@@ -21,10 +23,10 @@ class ProgressHistory extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final entries = ref.watch(progressEntriesForGoalProvider(goal.id));
     if (entries.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 8),
-        child: Text('No progress logged yet.',
-            style: TextStyle(color: HorizonColors.textTertiary, fontSize: 14)),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Text(AppLocalizations.of(context).noProgressLogged,
+            style: const TextStyle(color: HorizonColors.textTertiary, fontSize: 14)),
       );
     }
     return Column(
@@ -46,6 +48,7 @@ class _EntryRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final unit = goal.unit ?? '';
     final signed = entry.amount >= 0
         ? '+${formatAmount(entry.amount)}'
@@ -62,7 +65,7 @@ class _EntryRow extends ConsumerWidget {
                     style: TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w600, color: goal.accent)),
                 const SizedBox(height: 4),
-                Text(_shortDate(entry.createdAt),
+                Text(shortDate(l10n, entry.createdAt),
                     style: const TextStyle(fontSize: 12, color: HorizonColors.textTertiary)),
               ],
             ),
@@ -73,11 +76,11 @@ class _EntryRow extends ConsumerWidget {
               onPressed: () async {
                 final choice = await showHorizonMenu<String>(
                   context: buttonContext,
-                  actions: const [
-                    HorizonAction(value: 'edit', label: 'Edit', icon: Icons.edit_outlined),
+                  actions: [
+                    HorizonAction(value: 'edit', label: l10n.commonEdit, icon: Icons.edit_outlined),
                     HorizonAction(
                       value: 'delete',
-                      label: 'Delete',
+                      label: l10n.commonDelete,
                       icon: Icons.delete_outline,
                       isDestructive: true,
                     ),
@@ -99,15 +102,16 @@ class _EntryRow extends ConsumerWidget {
 }
 
 Future<void> _confirmDelete(BuildContext context, WidgetRef ref, ProgressEntry entry) async {
+  final l10n = AppLocalizations.of(context);
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: HorizonColors.elevated,
-      title: const Text('Delete this entry?'),
-      content: const Text("The goal's total will be recalculated without it."),
+      title: Text(l10n.deleteEntryTitle),
+      content: Text(l10n.deleteEntryBody),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.commonCancel)),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.commonDelete)),
       ],
     ),
   );
@@ -162,7 +166,8 @@ class _EditEntrySheetState extends State<_EditEntrySheet> {
 
   @override
   Widget build(BuildContext context) {
-    final unit = widget.goal.unit ?? 'progress';
+    final l10n = AppLocalizations.of(context);
+    final unit = widget.goal.unit ?? '';
     final v = _value;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
@@ -187,8 +192,8 @@ class _EditEntrySheetState extends State<_EditEntrySheet> {
               ),
             ),
             Gap.lg,
-            const Text('Edit this entry',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+            Text(l10n.editEntry,
+                style: HorizonType.serif(const TextStyle(fontSize: 22, fontWeight: FontWeight.w600))),
             Gap.lg,
             TextField(
               controller: _amount,
@@ -218,18 +223,13 @@ class _EditEntrySheetState extends State<_EditEntrySheet> {
               ),
             ),
             Gap.md,
-            const Text('Use a negative amount to correct an over-count.',
-                style: TextStyle(fontSize: 13, color: HorizonColors.textTertiary)),
+            Text(l10n.negativeCorrectionHint,
+                style: const TextStyle(fontSize: 13, color: HorizonColors.textTertiary)),
             Gap.xl,
-            PrimaryButton(label: 'Save', onPressed: v != null ? _save : null),
+            PrimaryButton(label: l10n.commonSave, onPressed: v != null ? _save : null),
           ],
         ),
       ),
     );
   }
-}
-
-String _shortDate(DateTime d) {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${months[d.month - 1]} ${d.day}, ${d.year}';
 }

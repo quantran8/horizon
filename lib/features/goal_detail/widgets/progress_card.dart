@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/models/goal.dart';
 import '../../../shared/providers/progress_entries_provider.dart';
 import '../../../shared/widgets/glass_card.dart';
@@ -71,7 +72,7 @@ class ProgressCard extends ConsumerWidget {
           ],
           Gap.lg,
           PrimaryButton(
-            label: 'Update progress',
+            label: AppLocalizations.of(context).updateProgress,
             onPressed: () => showUpdateProgressSheet(context, ref, goal),
           ),
         ],
@@ -129,8 +130,9 @@ class _UpdateProgressSheetState extends State<_UpdateProgressSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final goal = widget.goal;
-    final unit = goal.unit ?? 'progress';
+    final unit = goal.unit ?? '';
     final target = goal.target;
     final projected = target != null
         ? (goal.progress + _value).clamp(0, target).toDouble()
@@ -159,7 +161,8 @@ class _UpdateProgressSheetState extends State<_UpdateProgressSheet> {
               ),
             ),
             Gap.lg,
-            const Text('How much did you add?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+            Text(l10n.howMuchAdded,
+                style: HorizonType.serif(const TextStyle(fontSize: 22, fontWeight: FontWeight.w600))),
             Gap.lg,
             Row(
               children: [
@@ -202,12 +205,12 @@ class _UpdateProgressSheetState extends State<_UpdateProgressSheet> {
             Gap.md,
             Text(
               target != null
-                  ? 'New total: ${formatAmount(projected)} / ${formatAmount(target)} ${goal.unit ?? ''}'
-                  : 'New total: ${formatAmount(projected)} ${goal.unit ?? ''}',
+                  ? l10n.newTotalWithTarget(formatAmount(projected), formatAmount(target), unit)
+                  : l10n.newTotal(formatAmount(projected), unit),
               style: const TextStyle(fontSize: 14, color: HorizonColors.textTertiary),
             ),
             Gap.xl,
-            PrimaryButton(label: 'Log progress', onPressed: _value > 0 ? _log : null),
+            PrimaryButton(label: l10n.logProgress, onPressed: _value > 0 ? _log : null),
           ],
         ),
       ),

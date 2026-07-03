@@ -1,5 +1,6 @@
 import 'package:flutter/painting.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../star_formation/star_formation.dart' show StarStage;
 import 'milestone.dart';
 
@@ -7,13 +8,18 @@ export '../../star_formation/star_formation.dart' show StarStage;
 
 /// Lifecycle status of a goal (spec §9).
 enum GoalStatus {
-  active('Active'),
-  dormant('Dormant'),
-  completed('Completed'),
-  closedChapter('Closed Chapter');
+  active,
+  dormant,
+  completed,
+  closedChapter;
 
-  const GoalStatus(this.label);
-  final String label;
+  /// Localized display label for this status.
+  String label(AppLocalizations l10n) => switch (this) {
+        GoalStatus.active => l10n.goalStatusActive,
+        GoalStatus.dormant => l10n.goalStatusDormant,
+        GoalStatus.completed => l10n.goalStatusCompleted,
+        GoalStatus.closedChapter => l10n.goalStatusClosedChapter,
+      };
 }
 
 /// One journey, rendered as a star. [energy] (0..1) accumulates through
